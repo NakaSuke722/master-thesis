@@ -23,7 +23,7 @@ import numpy as np
 import pandas as pd
 import yaml
 
-from models.amber import AMBER, NIG
+from models.amber import AMBER
 
 
 DEFAULT_CONFIG = Path(
@@ -66,37 +66,12 @@ def _load_config(config_path: Path) -> dict[str, Any]:
 
 
 def _build_model(config: dict[str, Any]) -> AMBER:
-    params = config["model"]["params"]
-    prior_params = params.get("prior", {})
     service_method = config.get("evaluation", {}).get(
         "service_aggregation", {}
     ).get("method", "mean_top3")
-    return AMBER(
-        ar_order=int(params.get("ar_order", 3)),
-        ridge=float(params.get("ridge", 1e-3)),
-        min_scale=float(params.get("min_scale", 1e-6)),
-        relative_scale_floor=float(params.get("relative_scale_floor", 1e-3)),
-        winsor_quantile=params.get("winsor_quantile"),
-        aggregate="service",
-        service_aggregation=service_method,
-        prior=NIG(
-            m=float(prior_params.get("m", 0.0)),
-            kappa=float(prior_params.get("kappa", 1e-3)),
-            alpha=float(prior_params.get("alpha", 2.0)),
-            beta=float(prior_params.get("beta", 1.0)),
-        ),
-        residualization=params.get("residualization", "ar"),
-        scoring=params.get("scoring", "bayes_factor"),
-        ar_input_scaling=params.get("ar_input_scaling", "none"),
-        ar_stationarity=params.get("ar_stationarity", "none"),
-        stationarity_radius=float(params.get("stationarity_radius", 0.98)),
-        counterfactual_bounds=params.get("counterfactual_bounds", "normal_range"),
-        horizon_aware_uncertainty=bool(
-            params.get("horizon_aware_uncertainty", False)
-        ),
-        forecast_error_covariance=params.get(
-            "forecast_error_covariance", "diagonal"
-        ),
+    return AMBER.from_params(
+        config["model"]["params"], aggregate="service",
+        service_aggregation=service_method, store_trace=False,
     )
 
 
@@ -167,24 +142,29 @@ def _compare_metric_diagnostics(
         changed_coef = np.asarray(changed.get("ar_coefficients") or [], dtype=float)
         if base_coef.size and base_coef.shape == changed_coef.shape:
             coefficient_pairs += 1
-            lag_differences.extend(np.abs(base_coef[1:] - changed_coef[1:]))
-            if base.get("ar_input_scaling") == "normal_standard":
+            has_intercept = base.get("ar_include_intercept", True)
+            start = int(has_intercept)
+            lag_differences.extend(np.abs(base_coef[start:] - changed_coef[start:]))
+            if has_intercept:
                 expected_intercept = base_coef[0]
-            else:
-                expected_intercept = (
-                    transform.scale * base_coef[0]
-                    + transform.offset * (1.0 - float(np.sum(base_coef[1:])))
+                if base.get("ar_input_scaling") != "normal_standard":
+                    expected_intercept = (
+                        transform.scale * base_coef[0]
+                        + transform.offset * (1.0 - float(np.sum(base_coef[1:])))
+                    )
+                intercept_relative_errors.append(
+                    abs(changed_coef[0] - expected_intercept)
+                    / max(1.0, abs(expected_intercept))
                 )
-            intercept_relative_errors.append(
-                abs(changed_coef[0] - expected_intercept)
-                / max(1.0, abs(expected_intercept))
-            )
 
-        base_scale = float(base.get("normal_scale") or np.nan)
-        changed_scale = float(changed.get("normal_scale") or np.nan)
+        # The sequential model reports input SD in the original unit.
+        # Historical modes report residual scale after any input transform.
+        key = "normal_scale" if "normal_scale" in base else "ar_input_scale"
+        base_scale = float(base.get(key) or np.nan)
+        changed_scale = float(changed.get(key) or np.nan)
         expected_scale = (
             base_scale
-            if base.get("ar_input_scaling") == "normal_standard"
+            if key == "normal_scale" and base.get("ar_input_scaling") == "normal_standard"
             else transform.scale * base_scale
         )
         if np.isfinite(expected_scale) and expected_scale > 0 and np.isfinite(changed_scale):

@@ -21,7 +21,7 @@ import numpy as np
 import pandas as pd
 import yaml
 
-from models.amber import AMBER, NIG
+from models.amber import AMBER
 
 
 DEFAULT_MODES = ("raw", "ar", "counterfactual_ar")
@@ -80,65 +80,22 @@ def _load_model_params(config_path: Path) -> dict[str, Any]:
 def _build_model(params: dict[str, Any], mode: str) -> AMBER:
     if mode not in MODE_OVERRIDES:
         raise ValueError(f"Unknown calibration mode: {mode}")
+    if mode == "configured":
+        return AMBER.from_params(params, aggregate="service", store_trace=False)
+
+    # Named modes reproduce the historical residual-score comparisons.
     overrides = MODE_OVERRIDES[mode]
-    configured = mode == "configured"
-    residualization = (
-        params.get("residualization", "ar")
-        if configured else overrides["residualization"]
-    )
-    prior_params = params.get("prior", {})
-    return AMBER(
-        ar_order=int(params.get("ar_order", 3)),
-        ridge=float(params.get("ridge", 1e-3)),
-        min_scale=float(params.get("min_scale", 1e-6)),
-        relative_scale_floor=float(params.get("relative_scale_floor", 1e-3)),
-        winsor_quantile=params.get("winsor_quantile"),
-        aggregate="service",
-        service_aggregation="mean_top3",
-        prior=NIG(
-            m=float(prior_params.get("m", 0.0)),
-            kappa=float(prior_params.get("kappa", 1e-3)),
-            alpha=float(prior_params.get("alpha", 2.0)),
-            beta=float(prior_params.get("beta", 1.0)),
-        ),
-        residualization=residualization,
-        scoring="bayes_factor",
-        ar_input_scaling=(
-            params.get("ar_input_scaling", "none")
-            if residualization in {"ar", "counterfactual_ar"}
-            else "none"
-        ),
-        ar_stationarity=overrides.get(
-            "ar_stationarity",
-            params.get("ar_stationarity", "none") if configured else "none",
-        ),
-        stationarity_radius=float(overrides.get(
-            "stationarity_radius",
-            params.get("stationarity_radius", 0.98) if configured else 0.98,
-        )),
-        counterfactual_bounds=overrides.get(
-            "counterfactual_bounds",
-            (
-                params.get("counterfactual_bounds", "normal_range")
-                if configured else "normal_range"
-            ),
-        ),
-        horizon_aware_uncertainty=bool(
-            overrides.get(
-                "horizon_aware_uncertainty",
-                (
-                    params.get("horizon_aware_uncertainty", False)
-                    if configured else False
-                ),
-            )
-        ),
-        forecast_error_covariance=overrides.get(
-            "forecast_error_covariance",
-            (
-                params.get("forecast_error_covariance", "diagonal")
-                if configured else "diagonal"
-            ),
-        ),
+    common = {
+        key: params[key] for key in (
+            "ar_order", "ridge", "min_scale", "relative_scale_floor",
+            "winsor_quantile", "prior",
+        ) if key in params
+    }
+    if overrides["residualization"] in {"ar", "counterfactual_ar"}:
+        common["ar_input_scaling"] = params.get("ar_input_scaling", "none")
+    return AMBER.from_params(
+        {**common, **overrides, "scoring": "bayes_factor"},
+        aggregate="service", store_trace=False,
     )
 
 
@@ -249,7 +206,7 @@ def _write_markdown(path: Path, report: dict[str, Any]) -> None:
         "",
         f"Cases: {report['n_cases']}",
         "",
-        "| Scope | Mode | Cases | Median max BF | P90 max BF | Median service BF | Positive service fraction | Cases with clip | Mean metric clip fraction |",
+        "| Scope | Mode | Cases | Median max score | P90 max score | Median service score | Positive service fraction | Cases with clip | Mean metric clip fraction |",
         "|---|---|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for summary in report["summaries"]:
@@ -311,6 +268,7 @@ def analyze(
         "n_cases": len(case_dirs),
         "fit_fraction": fit_fraction,
         "modes": list(modes),
+        "configured_model_parameters": params,
         "summaries": summaries,
     }
     output_root.mkdir(parents=True, exist_ok=True)

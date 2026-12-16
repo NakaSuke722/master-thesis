@@ -1,0 +1,22 @@
+# 主実験と同じ推論設定で、生成過程だけを変える小規模な検証。
+model_config: configs/main/rcaeval_re1_zenodo_v2.yaml
+output_dir: results/analysis/amber_sequential_ar3_synthetic
+seed: 20261217
+repetitions: 32
+burn_in: 200
+normal_points: 300
+abnormal_points: 300
+
+# phi はラグ 1, 2, ... の順。sigma はイノベーションの標準偏差。
+normal:
+  phi: [0.45, -0.15, 0.25]
+  sigma: 1.0
+  mean: 0.0
+scenarios:
+  no_change: {}
+  lag_change:
+    phi: [0.45, -0.15, -0.25]
+  variance_change:
+    sigma: 2.0
+  level_change:
+    mean: 2.0

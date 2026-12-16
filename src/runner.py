@@ -13,7 +13,9 @@ from data_loader import (
     list_benchmark_processed_cases,
 )
 from experiments.config import (
+    DEFAULT_CONFIG_PATH,
     load_config,
+    matches_model_parameters,
     resolve_granularity,
 )
 from experiments.paths import case_result_dir
@@ -41,6 +43,7 @@ def _is_completed_case_result(
     return (
         result.get("case_id") == case.case_id
         and result.get("model_used") == config["model"]["target"]
+        and matches_model_parameters(config, result)
         and result.get("experiment_name")
         == config.get("experiment", {}).get("name")
         and result.get("evaluation_granularity") == granularity
@@ -296,7 +299,7 @@ def main() -> None:
 
     parser.add_argument(
         "--config",
-        default="configs/amber.yaml",
+        default=str(DEFAULT_CONFIG_PATH),
     )
 
     parser.add_argument(

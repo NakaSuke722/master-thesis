@@ -6,7 +6,7 @@ from typing import Any
 import yaml
 
 
-DEFAULT_CONFIG_PATH = Path("configs/amber.yaml")
+DEFAULT_CONFIG_PATH = Path("configs/main/rcaeval_re1_zenodo_v2.yaml")
 
 
 def load_config(
@@ -41,3 +41,14 @@ def resolve_granularity(
         )
 
     return granularity
+
+
+def matches_model_parameters(config: dict, saved: dict) -> bool:
+    """Guard AMBER reruns while keeping older, unversioned ablation summaries usable."""
+    model = config["model"]
+    if model["target"] != "amber":
+        return True
+    params = model.get("params", {})
+    if "model_parameters" not in saved:
+        return params.get("scoring") != "sequential_ar_bayes_factor"
+    return saved["model_parameters"] == params
