@@ -53,10 +53,10 @@ Y_t=\phi Y_{t-1}+\varepsilon_t & $\phi$ は自己回帰係数、$\varepsilon_t$ 
 \nigstate_{\mathrm{prior}},\ \nigstate_N & 学習前と正常期間の学習後のNIGパラメータ。\\
 \end{symbols}
 
-\begin{symbols}{3　仮説と障害期間の初期値}
-H_j,\ M_j \quad (j=0,1) & 仮説 $H_j$ とそれに対応するモデル $M_j$。\\
-H_0\colon (\phi_N,\sigma_N^2)=(\phi_A,\sigma_A^2) & 帰無仮説。両期間で係数と分散を共有する。\\
-H_1\colon (\phi_N,\sigma_N^2),\ (\phi_A,\sigma_A^2) & 対立仮説。期間別の2組に同じ事前分布を独立に置く。\\
+\begin{symbols}{3　比較するモデルと障害期間の初期値}
+M_j \quad (j=0,1) & 比較する2つのARモデル。$j$ はモデルの添字。\\
+M_0\colon (\phi_N,\sigma_N^2)=(\phi_A,\sigma_A^2) & 両期間で係数と分散を共有するモデル。\\
+M_1\colon (\phi_N,\sigma_N^2),\ (\phi_A,\sigma_A^2) & 係数と分散を期間別に持ち、同じ事前分布を独立に置くモデル。\\
 \nigstate_{j,t}=(m_{j,t},\kappa_{j,t},\alpha_{j,t},\beta_{j,t}) & $M_j$ が障害期間の $t$ 点を学習した後のNIGパラメータ。\\
 \nigstate_{0,0}=\nigstate_N,\quad \nigstate_{1,0}=\nigstate_{\mathrm{prior}} & 障害期間の最初の観測直前（$t=0$）の初期値。\\
 \end{symbols}
@@ -75,21 +75,21 @@ p_{j,t}(y)=p(y\mid D_{t-1},M_j) & 時刻 $t$ の候補値 $y$ における事後
 p_{j,t}(y_t^{(A)}) & 同じ実測値 $y_t^{(A)}$ で各モデルの予測密度を評価した値。\\
 \end{symbols}
 
-\begin{symbols}{5　ベイズ因子とメトリクスの証拠スコア}
+\begin{symbols}{5　ベイズ因子とメトリクスのRCAスコア}
 \rule{0pt}{3ex}\BF_t=\dfrac{p(D_{A,t}\mid D_N,M_1)}{p(D_{A,t}\mid D_N,M_0)} &
 $t$ 点までの $M_0$ に対する $M_1$ のベイズ因子。$\BF_0=1$。\\[4pt]
-\RCS_t=E_t=\log\BF_t & 累積証拠スコア（自然対数）。初期値は $0$。正なら $M_1$ を支持。\\
+\RCS_t=\log\BF_t & 時刻 $t$ のRCAスコア（自然対数）。$\RCS_0=0$。正なら $M_1$ を支持。\\
 \RCS_t-\RCS_{t-1} & 第 $t$ 点の寄与。$\log p_{1,t}(y_t^{(A)})-\log p_{0,t}(y_t^{(A)})$。\\
-\RCS_{i,t}=E_{i,t} & メトリクス $i$ を明示した時刻 $t$ の証拠スコア。\\
-\RCS_i=E_i=E_{i,T_A} & メトリクス $i$ の最終RCAスコア。\\
+\RCS_{i,t} & メトリクス $i$ の時刻 $t$ におけるRCAスコア。\\
+\RCS_i=\RCS_{i,T_A} & メトリクス $i$ の最終RCAスコア。\\
 \end{symbols}
 
 \begin{symbols}{6　サービスへの集約と順位}
 \mathcal M_s=\{i:s(i)=s\} & サービス $s$ のメトリクス集合。$s(i)$ は $i$ の所属サービス。\\
-E_{s,(k),t} & 時刻 $t$ にサービス $s$ 内で $k$ 番目に大きい証拠スコア。\\
+\RCS_{s,(k),t} & 時刻 $t$ にサービス $s$ 内で $k$ 番目に大きいメトリクスのRCAスコア。\\
 K_s=\min(3,|\mathcal M_s|) & 集約する件数。対象はメトリクスが1件以上のサービス。\\
-R_{s,t}=\dfrac{1}{K_s}\displaystyle\sum_{k=1}^{K_s}E_{s,(k),t} & 上位 $K_s$ 件の平均。最終スコアは $R_s=R_{s,T_A}$。\\
-\boldsymbol\pi_t=(\pi_{1,t},\ldots,\pi_{S,t}) & $R_{s,t}$ の降順に並べたサービス列。$\pi_{k,t}$ は第 $k$ 位のサービス。\\
+\RCS_{s,t}=\dfrac{1}{K_s}\displaystyle\sum_{k=1}^{K_s}\RCS_{s,(k),t} & 上位 $K_s$ 件の平均。サービスの最終RCAスコアは $\RCS_s=\RCS_{s,T_A}$。\\
+\boldsymbol\pi_t=(\pi_{1,t},\ldots,\pi_{S,t}) & $\RCS_{s,t}$ の降順に並べたサービス列。$\pi_{k,t}$ は第 $k$ 位のサービス。\\
 \boldsymbol\pi=\boldsymbol\pi_{T_A} & 障害期間の最終時点でのサービス順位列。\\
 \end{symbols}
 
