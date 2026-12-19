@@ -3,7 +3,7 @@ benchmark:
 
 experiment:
   category: "main"
-  name: "amber_zenodo_v2"
+  name: "amber_sequential_ar3_zenodo_v2"
 
 data:
   source:
@@ -21,28 +21,20 @@ model:
   preprocess_strategy: "default"
 
   params:
-    # Final thesis candidate: normal-only standardized, stationary
-    # counterfactual AR forecast errors scored by Bayes factor.
-    residualization: "counterfactual_ar"
-    scoring: "bayes_factor"
-
+    # M0 は正常期間の事後分布、M1 は同じ NIG 事前分布から開始する。
+    residualization: "ar_model"
+    scoring: "sequential_ar_bayes_factor"
     ar_order: 3
-    ridge: 1.0e-3
+    ar_include_intercept: true
     ar_input_scaling: "normal_standard"
-    ar_stationarity: "root_projection"
-    stationarity_radius: 0.98
-    counterfactual_bounds: "none"
-    horizon_aware_uncertainty: true
-    forecast_error_covariance: "diagonal"
-
-    min_scale: 1.0e-6
-    relative_scale_floor: 1.0e-3
-
     winsor_quantile: null
 
-    prior:
-      m: 0.0
-      kappa: 1.0e-3
+    # 係数の事前共分散はイノベーション分散 × 対角精度行列の逆行列。
+    ar_bayes_prior:
+      intercept_mean: 0.0
+      lag_mean: 0.0
+      intercept_precision: 0.01
+      lag_precision: 1.0
       alpha: 2.0
       beta: 1.0
 

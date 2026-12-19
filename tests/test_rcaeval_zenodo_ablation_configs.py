@@ -26,14 +26,17 @@ FORMAL_ABLATION_BASE_PARAMS = {
 }
 
 FINAL_MAIN_PARAMS = {
-    **FORMAL_ABLATION_BASE_PARAMS,
-    "residualization": "counterfactual_ar",
+    "residualization": "ar_model",
+    "scoring": "sequential_ar_bayes_factor",
+    "ar_order": 3,
+    "ar_include_intercept": True,
     "ar_input_scaling": "normal_standard",
-    "ar_stationarity": "root_projection",
-    "stationarity_radius": 0.98,
-    "counterfactual_bounds": "none",
-    "horizon_aware_uncertainty": True,
-    "forecast_error_covariance": "diagonal",
+    "winsor_quantile": None,
+    "ar_bayes_prior": {
+        "intercept_mean": 0.0, "lag_mean": 0.0,
+        "intercept_precision": 0.01, "lag_precision": 1.0,
+        "alpha": 2.0, "beta": 1.0,
+    },
 }
 
 ADAPTIVE_DIRECT_OVERRIDES = {
@@ -293,10 +296,13 @@ def test_legacy_hugging_face_rcaeval_main_config_is_removed():
     assert not (PROJECT_ROOT / "configs/main/rcaeval_re1.yaml").exists()
 
 
-def test_formal_main_uses_final_counterfactual_ar_candidate():
+def test_formal_main_uses_sequential_ar3_with_separate_output():
     main = load_config(MAIN_CONFIG)
 
     assert main["model"]["params"] == FINAL_MAIN_PARAMS
+    assert experiment_dir(main) == Path("results/main/rcaeval_re1/amber_sequential_ar3_zenodo_v2")
+    assert main["evaluation"]["granularity"] == "service"
+    assert main["evaluation"]["service_aggregation"]["method"] == "mean_top3"
 
 
 def test_zenodo_ablation_configs_share_formal_conditions_and_declared_model_axes():
