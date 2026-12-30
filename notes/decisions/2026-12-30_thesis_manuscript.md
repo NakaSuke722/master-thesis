@@ -3,10 +3,11 @@
 2026年12月30日、draft0 から draft5 まで段階的に作成する計画を撤回した。
 [10月13日の記録](../diary/2026-10-13.md)にある draft0 のマージとタグ付けは、以後の執筆の前提にしない。
 draft0 は読者設定と問題例の参考にとどめ、[修論本文](../../paper/thesis/main.tex)に教授のレビューに提出できる形で各節を書き進める。
+旧稿の図表と執筆メモは [draft0 を取り込んだ時点の原稿](https://github.com/NakaSuke722/master-thesis/tree/0949cd9e3e0c36f9318c8215ef6d8564a112908e/paper/thesis) から参照できる。
 
 ## 2026年12月31日　序論のレビューを受けた節の役割分担
 
-- [序論](../../paper/thesis/sections/01_intro.tex)は小見出しを置かず、障害調査の課題、利用できる情報、既存手法で区別できない例、提案の着想、研究課題、貢献と意義を段落ごとに述べる。研究課題はスコアの挙動、既存手法との比較、システム・障害種別による違いの三点とする。
+- [序論](../../paper/thesis/sections/01_intro.tex)は小見出しを置かず、障害調査の課題と問題設定、先行研究と観測順序の例、提案の着想と研究の意義の3段落で構成する。末尾にスコアの挙動（RQ1）、既存手法との比較（RQ2）、システム・障害種別による違い（RQ3）を列挙する。
 - [手法](../../paper/thesis/sections/03_method.tex)には説明用の図、仮定、予測分布、スコアの更新式と集約方法を、[評価実験](../../paper/thesis/sections/04_experiment.tex)には実験条件、指標、数値結果と比較上の留意点を移した。両節は加筆前のため、今回のレビュー用PDFには含めない。
 - 序論の構成は [MicroHECL 第I節](https://arxiv.org/pdf/2103.01782)と [CIRCA 第1節](https://arxiv.org/pdf/2206.05871)の問題提起から提案・貢献へ進む流れを参考にした。今回は結果を評価実験で示す。本文の折り返しと改ページは組版に任せ、段落の切れ目とページをまたぐ行をPDFで確認する。
 
@@ -22,7 +23,11 @@ draft0 は読者設定と問題例の参考にとどめ、[修論本文](../../p
 | 本文での用途 | 確認箇所 |
 | --- | --- |
 | サービス間の障害の波及と呼び出し関係の利用 | [Liu ら](https://arxiv.org/pdf/2103.01782) 第I、III、IV節 |
+| 正常時と障害時を区別する変数に隣接するメトリクスの探索 | [Ikram らの RCD](https://proceedings.neurips.cc/paper_files/paper/2022/file/c9fcd02e6445c7dfbad6986abee53d0d-Paper-Conference.pdf) Algorithm 1 |
+| 親変数を条件とした分布の変化 | [Li らの CIRCA](https://arxiv.org/pdf/2206.05871) 定理3.4、第4節 |
+| 正常時と障害時の標本の比較 | [Shan らの ε-Diagnosis](https://monadyn.github.io/Papers/p3215-shan.pdf) Algorithm 1、式 (3) |
 | 観測順序に依存しないスコア | [Pham らの BARO](https://arxiv.org/pdf/2405.09330) Algorithm 1、第3.4.1節の式 (3)、(4)。期間の境界を固定した場合に限る。手法の図は説明用の仮想例。 |
 | ベイズ因子と周辺尤度の比 | [Kass と Raftery](https://sites.stat.washington.edu/courses/stat527/s14/readings/KassRaftery_jasa1995.pdf) 第3節の式 (1)、(2)。手法では正常期間を条件にして予測密度の積に分解した。 |
 | RE1 の対象システムと障害事例の内訳 | [RCAEval](https://doi.org/10.1145/3701716.3715290) 第3節。使用データは [Zenodo v2](https://doi.org/10.5281/zenodo.14590730)。 |
-| 比較手法の出典 | [CIRCA](https://doi.org/10.1145/3534678.3539041)、[RCD](https://proceedings.neurips.cc/paper_files/paper/2022/hash/c9fcd02e6445c7dfbad6986abee53d0d-Abstract.html)、[ε-Diagnosis](https://doi.org/10.1145/3308558.3313653) と上記 BARO。精度はすべて本研究での測定値。 |
+
+数値実験の比較対象は CIRCA、RCD、ε-Diagnosis、BARO の4手法。精度はすべて本研究での測定値である。
