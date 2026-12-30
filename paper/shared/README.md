@@ -33,3 +33,7 @@ latexmk -pdfdvi \
 
 出力は `paper/shared/build/amber_notation.pdf`。PDFと中間ファイルは既存の `.gitignore` により管理対象外です。
 `ref.bib` は既存の共有文献ファイルです。
+
+## 参考文献
+
+`ref.bib` は修論から upBibTeX で読み込みます。[Zotero からの取り込みとビルド手順](../thesis/README.md) を参照してください。
