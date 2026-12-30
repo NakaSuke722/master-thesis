@@ -1,0 +1,578 @@
+% !TeX encoding = UTF-8
+
+\documentclass[dvipdfmx, 11pt, aspectratio=169, notheorems]{beamer}
+
+% --- Beamer用日本語設定 ---
+\usepackage{bxdpx-beamer}
+\usepackage{pxjahyper}
+%\usepackage{minijs}
+\renewcommand{\kanjifamilydefault}{\gtdefault}
+
+% --- デザイン設定 ---
+\usetheme{Madrid}
+\usecolortheme{default}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{itemize items}[circle]
+\setbeamertemplate{title page}[default][colsep=-4bp]
+\usefonttheme[onlymath]{serif}
+\linespread{1.2}
+
+% 主要な式と2つの仮説に対応する色
+\definecolor{amberNull}{HTML}{33478B}
+\definecolor{amberChange}{HTML}{9F4815}
+\setbeamercolor{formula panel}{fg=black,bg=structure.fg!8}
+\setbeamercolor{null panel}{fg=black,bg=amberNull!9}
+\setbeamercolor{change panel}{fg=black,bg=amberChange!10}
+\newenvironment{slidepanel}[1]
+  {\begin{beamercolorbox}[wd=\linewidth,sep=.75em]{#1}}
+  {\end{beamercolorbox}}
+
+% --- 図表のキャプション設定 ---
+\setbeamertemplate{caption}[numbered] % 図表番号を表示する（デフォルトは非表示）
+\renewcommand{\figurename}{図}
+\renewcommand{\tablename}{表}
+
+% --- パッケージ読み込み ---
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{color}
+\usepackage{mathtools, amssymb, bm, amsmath}
+\usepackage{newtxtext, newtxmath}
+\usepackage{setspace}
+\usepackage{cleveref}
+\usepackage{tikz}
+
+\usetikzlibrary{bayesnet}
+\usetikzlibrary{arrows.meta}
+
+% \crefの日本語化設定
+\crefname{equation}{式}{式}
+\crefname{figure}{図}{図}
+\crefname{table}{表}{表}
+\crefname{section}{節}{節}
+\newcommand{\crefrangeconjunction}{--}
+
+% --- 数式コマンドの定義 ---
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\pb}{\mathbb{P}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\var}{\operatorname{Var}}
+\newcommand{\cov}{\operatorname{Cov}}
+\newcommand{\corr}{\operatorname{Corr}}
+\newcommand{\ind}{\mathbf{1}}
+\newcommand{\pto}{\xrightarrow{\ \ p\ \ }}
+\newcommand{\dto}{\xrightarrow{\ \ d\ \ }}
+\newcommand{\asto}{\xrightarrow{\ \ a.s.\ \ }}
+\newcommand{\iid}{\stackrel{\mathrm{i.i.d.}}{\sim}}
+\newcommand{\Nd}{\mathcal{N}}
+\newcommand{\pdif}[2]{\frac{\partial #1}{\partial #2}}
+\DeclareMathOperator*{\argmax}{arg\,max}
+\DeclareMathOperator*{\argmin}{arg\,min}
+
+% --- 定理環境の日本語化 ---
+\setbeamertemplate{theorems}[numbered]
+
+\newtheorem{theorem}{定理}
+\newtheorem{definition}{定義}
+\newtheorem{lemma}{補題}
+\newtheorem{proposition}{命題}
+\newtheorem{corollary}{系}
+\renewcommand{\proofname}{\textbf{証明}}
+
+% allowframebreaksによる連番（I, II...）を非表示にする設定
+\setbeamertemplate{frametitle continuation}{}
+
+% --- 表紙情報 ---
+\title[AMBERの逐次モデル]{AMBERの逐次モデル}
+\subtitle{切片なしのBayesian AR(1)とBayes Factor}
+\author[中川 浩輔]{中川 浩輔}
+\institute[早稲田大学]{早稲田大学 基幹理工学研究科 数学応用数理専攻\\清水研究室}
+\date{2026年12月12日}
+
+% --- 本文開始 ---
+% 前提と添字: ../1201_中川.pdf の入力系列と標準化。
+% モデルと処理順序: ../semi1210/main.tex のAR(1)部分と
+% ../../../results/figures/main/flowcharts/semi_1210_中川.svg。
+% 障害期間はt=0で初期化する。フローチャートの⑤-2には値を据え置く式があるため、
+% 両仮説のNIG更新にはsemi1210の1点更新式を用いる。
+% 30分の目安: 導入2分、ARと共役更新7分、仮説比較7分、数値例6分、考察と議論8分。
+\begin{document}
+
+\begin{frame}
+  \titlepage
+\end{frame}
+
+\begin{frame}[t]{AMBERが比較するもの}
+  \noindent{\large 障害発生時に、自己回帰（AR）モデルが切り替わったか}
+  \par\medskip
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.485\textwidth}
+      \begin{slidepanel}{null panel}
+        \centering{\Large\color{amberNull}$H_0$}\par\smallskip
+        同じARモデルが続く
+      \end{slidepanel}
+    \end{column}
+    \begin{column}{.485\textwidth}
+      \begin{slidepanel}{change panel}
+        \centering{\Large\color{amberChange}$H_1$}\par\smallskip
+        境界から別のARモデルに替わる
+      \end{slidepanel}
+    \end{column}
+  \end{columns}
+  \vspace{6mm}
+  \begin{center}
+    \begin{tikzpicture}[
+      stage/.style={draw=structure.fg, fill=structure.fg!6, rounded corners=2pt,
+        align=center, text width=38mm, minimum height=15mm, font=\small}
+    ]
+      \node[stage] (learn) at (0,0) {正常期間\\ARモデルを学習};
+      \node[stage] (compare) at (4.75,0) {障害期間\\両仮説の予測を評価};
+      \node[stage] (score) at (9.5,0) {各メトリクス\\予測密度の比を累積};
+      \draw[-{Stealth}, thick, structure.fg] (learn) -- (compare);
+      \draw[-{Stealth}, thick, structure.fg] (compare) -- (score);
+    \end{tikzpicture}
+  \end{center}
+\end{frame}
+
+\section{Bayesian AR(1)}
+
+\begin{frame}[t]{切片なしのGaussian AR(1)}
+  \noindent{\small メトリクス$i$を固定し、添字$i$を省く。
+  標準化済みの確率変数を$Y_t$、時刻$t$での実現値を$y_t$とする。}\par\medskip
+
+  \begin{slidepanel}{formula panel}
+    \centering\Large
+    \(\displaystyle
+      Y_t=\phi Y_{t-1}+\varepsilon_t,\qquad
+      \varepsilon_t\mid\phi,\sigma^2\iid\Nd(0,\sigma^2)
+    \)
+  \end{slidepanel}
+  \smallskip
+  {\small $\phi$は自己回帰係数。$\varepsilon_t$は条件付きで独立同分布なイノベーション。
+  $\Nd(0,\sigma^2)$は平均$0$、分散$\sigma^2$の正規分布。}\par\medskip
+
+  {\bfseries 直前の実測値を条件とする分布}\par
+  \[
+    Y_t\mid y_{t-1},\phi,\sigma^2\sim\Nd(\phi y_{t-1},\sigma^2).
+  \]
+  {\small $\phi,\sigma^2$は各モデル内で固定の未知量。
+  正常期間の初期観測$y_1^{(N)}$を所与とし、$y_2^{(N)}$から尤度に含める。}
+\end{frame}
+
+\begin{frame}[t]{NIGで表す係数と分散の分布}
+  \noindent{\small 時刻$t$まで観測した後の正規逆ガンマ分布（NIG）のハイパーパラメータ}
+  \[
+    \bm\eta_t=(m_t,\kappa_t,\alpha_t,\beta_t)
+  \]
+  {\bfseries 時刻$t-1$の事後分布}\par\smallskip
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.485\textwidth}
+      \begin{slidepanel}{formula panel}
+        \centering
+        {\small 係数の条件付き分布}\par\smallskip
+        {\large\(\displaystyle
+          \phi\mid\sigma^2\sim\Nd\!\left(m_{t-1},\frac{\sigma^2}{\kappa_{t-1}}\right)
+        \)}
+      \end{slidepanel}
+      \smallskip
+      {\small $m_{t-1}$は中心、$\kappa_{t-1}>0$は条件付き精度の尺度。}
+    \end{column}
+    \begin{column}{.485\textwidth}
+      \begin{slidepanel}{formula panel}
+        \centering
+        {\small 分散の周辺分布}\par\smallskip
+        {\large\(\displaystyle
+          \vphantom{\left(\frac{\sigma^2}{\kappa_{t-1}}\right)}
+          \sigma^2\sim\mathrm{IG}(\alpha_{t-1},\beta_{t-1})
+        \)}
+      \end{slidepanel}
+      \smallskip
+      {\small 逆ガンマ分布の形状$\alpha_{t-1}>1$、尺度$\beta_{t-1}>0$。平均は$\beta_{t-1}/(\alpha_{t-1}-1)$。}
+    \end{column}
+  \end{columns}
+  \medskip
+  {\small 学習前の状態を$\bm\eta_{\mathrm{prior}}$とする。共役性により事後分布もNIG。}
+\end{frame}
+
+\begin{frame}[t]{時刻$t-1$からの1期先予測}
+  \noindent{\small $\phi,\sigma^2$を事後分布で積分する。Studentの$t$分布は、
+    自由度を添字に、位置と尺度を括弧内に記す。}
+  \par\medskip
+
+  \begin{slidepanel}{formula panel}
+    \centering\large
+    \(\displaystyle
+      Y_t\mid y_{t-1},\bm\eta_{t-1}
+      \sim \mathrm{t}_{2\alpha_{t-1}}\!\left(
+        m_{t-1}y_{t-1},\,
+        \sqrt{
+          \frac{\beta_{t-1}}{\alpha_{t-1}}\!
+          \left(1+\frac{y_{t-1}^2}{\kappa_{t-1}}\right)
+        }
+      \right)
+    \)
+  \end{slidepanel}
+  \medskip
+  {\small 予測分散\quad
+    \(\displaystyle
+      \var(Y_t\mid y_{t-1},\bm\eta_{t-1}) =
+      \frac{\beta_{t-1}}{\alpha_{t-1}-1}
+      \left(1+\frac{y_{t-1}^2}{\kappa_{t-1}}\right)
+    \)
+  }\par\smallskip
+  {\small $y_{t-1}^2/\kappa_{t-1}$の項に、係数の不確かさが反映される。}
+  \par\smallskip
+  {\small 実測値での予測密度は、その観測を取り込むベイズ更新の正規化定数。}
+\end{frame}
+
+\begin{frame}[t]{時刻$t$の実測値でNIGを更新する}
+  \[
+    \bm\eta_{t-1}\xrightarrow{\text{遷移 }(y_{t-1},\,y_t)}\bm\eta_t
+  \]
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.485\textwidth}
+      \begin{slidepanel}{formula panel}
+        {\small\bfseries 係数の分布}\par\medskip
+        {\large\(\displaystyle
+          \begin{aligned}
+            \kappa_t &= \kappa_{t-1}+y_{t-1}^2,\\[.6em]
+            m_t &= m_{t-1}
+                   +\frac{y_{t-1}}{\kappa_t}(y_t-m_{t-1}y_{t-1}).
+          \end{aligned}
+        \)}
+      \end{slidepanel}
+    \end{column}
+    \begin{column}{.485\textwidth}
+      \begin{slidepanel}{formula panel}
+        {\small\bfseries 分散の分布}\par\medskip
+        {\large\(\displaystyle
+          \begin{aligned}
+            \alpha_t &= \alpha_{t-1}+\frac12,\\[.6em]
+            \beta_t &= \beta_{t-1}
+                   +\frac{\kappa_{t-1}}{2\kappa_t}(y_t-m_{t-1}y_{t-1})^2.
+          \end{aligned}
+        \)}
+      \end{slidepanel}
+    \end{column}
+  \end{columns}
+  \bigskip
+  {\small $y_t-m_{t-1}y_{t-1}$は観測前の予測に対する誤差。
+  $y_{t-1}=0\ \Longrightarrow\ m_t=m_{t-1},\ \kappa_t=\kappa_{t-1}$。}
+\end{frame}
+
+\section{障害境界での仮説比較}
+
+\begin{frame}[t]{正常期間と障害期間で何を共有するか}
+  \noindent{\small 添字$N,A$は正常期間、障害期間を表す。}\par\bigskip
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.485\textwidth}
+      \begin{slidepanel}{null panel}
+        {\large\color{amberNull}$H_0$}\quad パラメータを共有\par\medskip
+        \centering{\large\(
+          (\phi_N,\sigma_N^2)=(\phi_A,\sigma_A^2)=(\phi,\sigma^2)
+        \)}\par\bigskip
+        \(\displaystyle
+          (\phi,\sigma^2)\sim\mathrm{NIG}(\bm\eta_{\mathrm{prior}})
+        \)
+      \end{slidepanel}
+    \end{column}
+    \begin{column}{.485\textwidth}
+      \begin{slidepanel}{change panel}
+        {\large\color{amberChange}$H_1$}\quad 期間ごとに別の組\par\medskip
+        \centering{\large\(\displaystyle
+          (\phi_N,\sigma_N^2),\,(\phi_A,\sigma_A^2)
+            \iid \mathrm{NIG}(\bm\eta_{\mathrm{prior}})
+        \)}\par\bigskip
+        {\small 2組の事前分布を独立に置く}
+      \end{slidepanel}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[t]{正常期間の学習と障害期間の初期値}
+  \noindent{\small 正常期間の実測列を$D_N=(y_1^{(N)},\ldots,y_{T_N}^{(N)})$とする。
+  正常期間の$T_N-1$遷移で得たNIG状態を$\bm\eta_N$とする。}
+  \[
+    \bm\eta_{\mathrm{prior}}
+      \xrightarrow{\ (y_{\tau-1}^{(N)},\,y_\tau^{(N)}),\ \tau=2,\ldots,T_N\ }
+    \bm\eta_N
+  \]
+  {\small 仮説$j\in\{0,1\}$で障害期間の$t$点を取り込んだ状態を
+  $\bm\eta_{j,t}=(m_{j,t},\kappa_{j,t},\alpha_{j,t},\beta_{j,t})$とする。
+  最初の観測の直前は$t=0$。}\par\medskip
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.485\textwidth}
+      \begin{slidepanel}{null panel}
+        \centering
+        {\small\color{amberNull}$H_0$は正常期間の事後分布を引き継ぐ}\par\medskip
+        {\Large\(\bm\eta_{0,0}=\bm\eta_N\)}
+      \end{slidepanel}
+    \end{column}
+    \begin{column}{.485\textwidth}
+      \begin{slidepanel}{change panel}
+        \centering
+        {\small\color{amberChange}$H_1$は障害側を事前分布から学ぶ}\par\medskip
+        {\Large\(\bm\eta_{1,0}=\bm\eta_{\mathrm{prior}}\)}
+      \end{slidepanel}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[t]{最初の予測には正常期間の末尾を使う}
+  \begin{center}
+    \begin{tikzpicture}[every node/.style={font=\small},x=1cm]
+      \node[font=\small] at (0,.95) {正常期間の最後};
+      \node[font=\small] at (5.6,.95) {障害期間の観測};
+      \node[draw=structure.fg,fill=structure.fg!8,rounded corners=2pt,minimum width=35mm,
+            minimum height=10mm,font=\large] (last) at (0,0)
+        {$y_0^{(A)}:=y_{T_N}^{(N)}$};
+      \node[draw=gray!70,rounded corners=2pt,minimum width=16mm,
+            minimum height=10mm,font=\large] (first) at (4.0,0) {$y_1^{(A)}$};
+      \node[draw=gray!70,rounded corners=2pt,minimum width=16mm,
+            minimum height=10mm,font=\large] (second) at (7.2,0) {$y_2^{(A)}$};
+      \node[font=\large] at (9.5,0) {$\cdots$};
+      \draw[-{Stealth},thick] (last) -- node[below=1pt] {$t=1$} (first);
+      \draw[-{Stealth},thick] (first) -- node[below=1pt] {$t=2$} (second);
+    \end{tikzpicture}
+  \end{center}
+  {\small 障害期間の先頭$t$点を$D_{A,t}=(y_1^{(A)},\ldots,y_t^{(A)})$、
+    $D_{A,0}$を空列とする。}\par\medskip
+  \begin{slidepanel}{formula panel}
+    \centering\large
+    \(\displaystyle
+      p_{j,t}(y) := p(y\mid D_N,D_{A,t-1},H_j)
+    \)\par\smallskip
+    {\small $y$は時刻$t$の値の候補。予測密度は$y_{t-1}^{(A)}$と$\bm\eta_{j,t-1}$から求める。}
+  \end{slidepanel}
+\end{frame}
+
+\begin{frame}[t]{予測密度の比を1点ずつ掛ける}
+  障害期間の$t$点までのBayes Factor $\mathrm{BF}_t$
+  \[
+    \mathrm{BF}_t = \frac{p(D_{A,t}\mid D_N,H_1)}{p(D_{A,t}\mid D_N,H_0)}
+      = \mathrm{BF}_{t-1}\,\frac{p_{1,t}(y_t^{(A)})}{p_{0,t}(y_t^{(A)})},
+    \qquad \mathrm{BF}_0=1
+  \]
+  {\small 正常期間の周辺尤度は両仮説で相殺される。連鎖律で障害期間の密度を1点ずつ掛ける。}
+  \par\bigskip
+  \begin{slidepanel}{formula panel}
+    {\small 証拠スコア$E_t=\log\mathrm{BF}_t$（自然対数、$E_0=0$）}\par\medskip
+    \centering\Large
+    \(\displaystyle
+      E_t = E_{t-1}
+          + \log\frac{p_{1,t}(y_t^{(A)})}{p_{0,t}(y_t^{(A)})}
+    \)
+  \end{slidepanel}
+\end{frame}
+
+\begin{frame}[t]{障害期間の1点を処理する順序}
+  \begin{slidepanel}{formula panel}
+    \centering
+    \(\displaystyle
+      \underbrace{(\bm\eta_{j,t-1},\,y_{t-1}^{(A)})}_{\text{更新前}}
+        \xrightarrow{\text{予測}} p_{j,t}(y)
+        \xrightarrow{\ y_t^{(A)}\text{ を観測}\ } p_{j,t}(y_t^{(A)})
+      \qquad (j=0,1)
+    \)
+  \end{slidepanel}
+  \medskip
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.485\textwidth}
+      \textbf{更新前の予測で採点}\par\smallskip
+      \(\displaystyle
+        E_{t-1}\xrightarrow{\ \log[p_{1,t}(y_t^{(A)})/p_{0,t}(y_t^{(A)})]\ } E_t
+      \)
+    \end{column}
+    \begin{column}{.485\textwidth}
+      \textbf{採点後に両仮説を学習}\par\smallskip
+      \(\displaystyle
+        \bm\eta_{j,t-1}
+          \xrightarrow{\ (y_{t-1}^{(A)},\,y_t^{(A)})\ }
+        \bm\eta_{j,t}
+      \)
+    \end{column}
+  \end{columns}
+  \bigskip
+  {\small $t<T_A$なら、$(\bm\eta_{j,t},\,y_t^{(A)})$を時刻$t+1$の予測に渡す。}\par\medskip
+  {\large $t=T_A\ \Longrightarrow\ \boxed{E_i=E_{T_A}}$}\quad
+  {\small メトリクス$i$の出力}
+\end{frame}
+
+\section{数値例}
+
+\begin{frame}[t]{数値例 1　正常期間の学習}
+  \begin{slidepanel}{formula panel}
+    {\small 説明用の事前分布と標準化済み観測}\par\smallskip
+    \centering\large
+    \(\displaystyle \bm\eta_{\mathrm{prior}}=(0,1,2,1),\qquad
+      D_N=(-1,1,-1,1)\)
+  \end{slidepanel}
+  \begin{center}
+    \renewcommand{\arraystretch}{1.15}
+    \begin{tabular}{ccrrrr}
+      \toprule
+      $\tau$ & $(y_{\tau-1}^{(N)},y_\tau^{(N)})$ &
+        $m_\tau$ & $\kappa_\tau$ & $\alpha_\tau$ & $\beta_\tau$ \\
+      \midrule
+      $1$ & 初期観測 $y_1^{(N)}=-1$ & $0$ & $1$ & $2$ & $1$ \\
+      $2$ & $(-1,1)$ & $-1/2$ & $2$ & $2.5$ & $1.25$ \\
+      $3$ & $(1,-1)$ & $-2/3$ & $3$ & $3$ & $4/3$ \\
+      $4$ & $(-1,1)$ & $-0.75$ & $4$ & $3.5$ & $1.375$ \\
+      \bottomrule
+    \end{tabular}
+  \end{center}
+  \(\displaystyle
+    \textcolor{amberNull}{\bm\eta_{0,0}=\bm\eta_N},\qquad
+    \textcolor{amberChange}{\bm\eta_{1,0}=\bm\eta_{\mathrm{prior}}},\qquad
+    y_0^{(A)}=y_4^{(N)}=1
+  \)
+\end{frame}
+
+\begin{frame}[t]{数値例 2　障害期間の最初の観測を採点}
+  \noindent{\small 両仮説の予測密度を、同じ実測値$y_1^{(A)}=1$で評価する。}
+  \begin{columns}[c,onlytextwidth]
+    \column{0.53\textwidth}
+    \centering
+    \begin{tikzpicture}[x=9mm,y=48mm,every node/.style={font=\small}]
+      \draw[-{Stealth}] (-3.5,0) -- (3.7,0) node[below left] {$y$};
+      \draw[-{Stealth}] (-3.5,0) -- (-3.5,0.61) node[above right] {予測密度};
+      \draw[amberNull,very thick,domain=-3.45:3.5,samples=85,smooth]
+        plot (\x,{0.549387*(1+((\x+0.75)/0.700765)^2/7)^(-4)});
+      \draw[amberChange,very thick,domain=-3.45:3.5,samples=85,smooth]
+        plot (\x,{0.375*(1+(\x)^2/4)^(-2.5)});
+      \draw[dashed,gray] (1,0) -- (1,0.52);
+      \node[below] at (1,0) {$y_1^{(A)}=1$};
+      \node[text=amberNull] at (-1,0.59) {$H_0$};
+      \node[text=amberChange] at (0.66,0.42) {$H_1$};
+      \fill[amberNull] (1,0.042973) circle[radius=1.3pt];
+      \fill[amberChange] (1,0.214663) circle[radius=1.3pt];
+    \end{tikzpicture}
+    \column{0.45\textwidth}
+    \small
+    \centering
+    \begin{tabular}{lrr}
+      \toprule
+      & \textcolor{amberNull}{$H_0$} & \textcolor{amberChange}{$H_1$} \\
+      \midrule
+      位置 & $-0.75$ & $0$ \\
+      自由度 & $7$ & $4$ \\
+      尺度 & $0.701$ & $1$ \\
+      \midrule
+      $p_{j,1}(1)$ & \textcolor{amberNull}{$0.0430$}
+        & \textcolor{amberChange}{$0.2147$} \\
+      \bottomrule
+    \end{tabular}
+  \end{columns}
+
+  \medskip
+  \begin{slidepanel}{formula panel}
+    \centering\large
+    \(\displaystyle E_1=0+\log\frac{p_{1,1}(1)}{p_{0,1}(1)}\simeq 1.61\)
+  \end{slidepanel}
+\end{frame}
+
+\begin{frame}[t]{数値例 3　1点目を学習して2点目を採点}
+  \noindent{\small 採点後、遷移$(y_0^{(A)},y_1^{(A)})=(1,1)$で
+    両仮説を更新する。以下は$H_0$の係数の中心。}
+  \[
+    m_{0,1}=-0.75+\frac{1}{4+1}\bigl(1-(-0.75)\bigr)=-0.40
+  \]
+  {\small 次の予測には$y_1^{(A)}=1$を使う。$y_2^{(A)}=1$とする。}
+  \begin{center}
+    \begin{tabular}{lcc}
+      \toprule
+      & \textcolor{amberNull}{$H_0$} & \textcolor{amberChange}{$H_1$} \\
+      \midrule
+      $\bm\eta_{j,1}$ & $(-0.40,5,4,2.60)$ & $(0.50,2,2.5,1.25)$ \\
+      $p_{j,2}(1)$ & $0.1281$ & $0.3612$ \\
+      \bottomrule
+    \end{tabular}
+  \end{center}
+  \begin{slidepanel}{formula panel}
+    \centering\large
+    \(\displaystyle E_2=E_1+\log\frac{p_{1,2}(1)}{p_{0,2}(1)}\simeq 2.65\)
+    \quad{\small $T_A=2$なら$E_i=E_2$}
+  \end{slidepanel}
+\end{frame}
+
+\section{解釈と今後の検証}
+
+\begin{frame}[t]{証拠スコアはどう読むか}
+  \begin{slidepanel}{formula panel}
+    \centering
+    \(\displaystyle
+      \begin{aligned}
+        E_t-E_{t-1}>0 &\iff p_{1,t}(y_t^{(A)})>p_{0,t}(y_t^{(A)})
+          &&\textcolor{amberChange}{H_1\text{ を支持}}\\[.2em]
+        E_t-E_{t-1}=0 &\iff p_{1,t}(y_t^{(A)})=p_{0,t}(y_t^{(A)})\\[.2em]
+        E_t-E_{t-1}<0 &\iff p_{1,t}(y_t^{(A)})<p_{0,t}(y_t^{(A)})
+          &&\textcolor{amberNull}{H_0\text{ を支持}}
+      \end{aligned}
+    \)
+  \end{slidepanel}
+  \medskip
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.47\textwidth}
+      {\bfseries 累積の証拠}\par\smallskip
+      $E_t>0\ \Longleftrightarrow\ \mathrm{BF}_t>1$\par
+      {\small $H_0$も観測から学習する。予測密度の比が$1$に近づくと、増分は$0$に近づく。}
+    \end{column}
+    \begin{column}{.47\textwidth}
+      {\bfseries 原因候補としての解釈}\par\smallskip
+      大きい$E_i$はARモデルの変化を支持。\par
+      {\small 影響が波及したメトリクスも高得点になり得る。}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[t]{切片なしAR(1)の仮定と限界}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.49\textwidth}
+      \begin{slidepanel}{formula panel}
+        {\small 定常解の平均}\par\medskip
+        {\Large\(\displaystyle |\phi|<1
+          \ \Longrightarrow\ \E[Y_t\mid\phi,\sigma^2]=0\)}
+      \end{slidepanel}
+      \smallskip
+      {\small 水準変化を、係数$\phi$や分散$\sigma^2$の変化として拾うことがある。}
+    \end{column}
+    \begin{column}{.47\textwidth}
+      \begin{slidepanel}{formula panel}
+        {\small 無制約のNIGの台}\par\medskip
+        {\Large\(\displaystyle \pb(|\phi|\geq 1)>0\)}
+      \end{slidepanel}
+      \smallskip
+      {\small 初期観測を所与とし、有限期間の条件付き尤度を使う。}
+    \end{column}
+  \end{columns}
+  \bigskip
+  {\bfseries 変化の時刻}\par\smallskip
+  {\small $H_1$は既知の境界でパラメータが替わり、各期間内では一定と仮定する。
+  遅れて始まる変化や、徐々に進む変化では当てはまりを検証する。}
+\end{frame}
+
+\begin{frame}[t]{次に検証したいこと}
+  \begin{center}
+    \renewcommand{\arraystretch}{1.55}
+    \begin{tabular}{@{}p{.45\linewidth}p{.46\linewidth}@{}}
+      \toprule
+      \textbf{条件} & \textbf{確認する量} \\
+      \midrule
+      $\phi$のみ・$\sigma^2$のみ・水準のみを変更 &
+        $E_t$が変化を捉える時点 \\
+      $\bm\eta_{\mathrm{prior}}$と$T_A$を変更 &
+        $E_t$の符号とメトリクス順位 \\
+      正常期間の途中を仮の境界に設定 &
+        変化を入れない場合の$E_t$の分布 \\
+      \bottomrule
+    \end{tabular}
+  \end{center}
+  \bigskip
+  \begin{slidepanel}{formula panel}
+    {\small\bfseries 相談したいこと}\par\smallskip
+    {\large 水準が変わるケースで、切片なしモデルの説明力をどう評価するか？}
+  \end{slidepanel}
+\end{frame}
+
+\end{document}

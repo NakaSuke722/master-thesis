@@ -10,7 +10,9 @@ from collections import defaultdict
 from pathlib import Path
 
 from experiments.config import (
+    DEFAULT_CONFIG_PATH,
     load_config,
+    matches_model_parameters,
     resolve_granularity,
 )
 from experiments.paths import (
@@ -189,6 +191,10 @@ def aggregate_config(
             ):
                 continue
 
+            # An interrupted rerun with a different P/prior must not mix scores.
+            if not matches_model_parameters(config, data):
+                raise ValueError(f"AMBER model parameters differ from config: {filepath}")
+
             if require_complete:
                 case_id = data.get("case_id")
                 if (
@@ -277,6 +283,7 @@ def aggregate_config(
             experiment_name
         ),
         "model_used": model_used,
+        "model_parameters": config["model"].get("params", {}),
         "evaluation_granularity": (
             granularity
         ),
@@ -360,6 +367,9 @@ def load_recorded_summary(
     if any(summary.get(key) != value for key, value in expected.items()):
         return None
 
+    if not matches_model_parameters(config, summary):
+        return None
+
     target_datasets = set(config.get("datasets", []))
     summarized_datasets = set(summary.get("summary", {}))
     if summarized_datasets != target_datasets:
@@ -378,7 +388,7 @@ def main() -> None:
 
     parser.add_argument(
         "--config",
-        default="configs/amber.yaml",
+        default=str(DEFAULT_CONFIG_PATH),
     )
 
     parser.add_argument(

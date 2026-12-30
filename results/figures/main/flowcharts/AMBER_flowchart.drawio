@@ -1,0 +1,200 @@
+<mxfile host="Electron">
+  <diagram name="ページ-1" id="xWPmCvU-V1t7-bklE9OT">
+    <mxGraphModel dx="639" dy="544" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="1" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="Dtc2Ae3b6FUg7aYyZtZ3-11" edge="1" parent="1" source="Dtc2Ae3b6FUg7aYyZtZ3-5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="Dtc2Ae3b6FUg7aYyZtZ3-8">
+          <mxGeometry relative="1" x="0.0012" as="geometry">
+            <Array as="points">
+              <mxPoint x="1030" y="1195" />
+              <mxPoint x="1030" y="815" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="Dtc2Ae3b6FUg7aYyZtZ3-2" edge="1" parent="1" source="RpDW3Ks04s-y2vQLiRKC-31" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" target="Dtc2Ae3b6FUg7aYyZtZ3-1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Dtc2Ae3b6FUg7aYyZtZ3-7" edge="1" parent="1" source="Dtc2Ae3b6FUg7aYyZtZ3-1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="Dtc2Ae3b6FUg7aYyZtZ3-5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Dtc2Ae3b6FUg7aYyZtZ3-15" edge="1" parent="1" source="Dtc2Ae3b6FUg7aYyZtZ3-8" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="Dtc2Ae3b6FUg7aYyZtZ3-12">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Dtc2Ae3b6FUg7aYyZtZ3-19" edge="1" parent="1" source="Dtc2Ae3b6FUg7aYyZtZ3-12" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" target="Dtc2Ae3b6FUg7aYyZtZ3-21">
+          <mxGeometry relative="1" x="0.0779" as="geometry">
+            <Array as="points">
+              <mxPoint x="1620" y="1170" />
+              <mxPoint x="1620" y="680" />
+            </Array>
+            <mxPoint x="1220.705" y="445" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="Dtc2Ae3b6FUg7aYyZtZ3-43" edge="1" parent="1" source="Dtc2Ae3b6FUg7aYyZtZ3-21" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" target="Dtc2Ae3b6FUg7aYyZtZ3-34">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Dtc2Ae3b6FUg7aYyZtZ3-44" edge="1" parent="1" source="Dtc2Ae3b6FUg7aYyZtZ3-21" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="Dtc2Ae3b6FUg7aYyZtZ3-37">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Dtc2Ae3b6FUg7aYyZtZ3-51" edge="1" parent="1" source="Dtc2Ae3b6FUg7aYyZtZ3-45" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="Dtc2Ae3b6FUg7aYyZtZ3-50">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Dtc2Ae3b6FUg7aYyZtZ3-60" connectable="0" parent="Dtc2Ae3b6FUg7aYyZtZ3-51" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" value="NO" vertex="1">
+          <mxGeometry relative="1" x="-0.233" y="-1" as="geometry">
+            <mxPoint x="49" y="1" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="Dtc2Ae3b6FUg7aYyZtZ3-65" edge="1" parent="1" source="Dtc2Ae3b6FUg7aYyZtZ3-45" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="Dtc2Ae3b6FUg7aYyZtZ3-64">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Dtc2Ae3b6FUg7aYyZtZ3-66" connectable="0" parent="Dtc2Ae3b6FUg7aYyZtZ3-65" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" value="YES" vertex="1">
+          <mxGeometry relative="1" x="-0.043" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="Dtc2Ae3b6FUg7aYyZtZ3-45" parent="1" style="strokeWidth=1;html=1;shape=mxgraph.flowchart.decision;whiteSpace=wrap;align=center;verticalAlign=middle;" value="障害期間終了？&lt;br&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;$$ t = T_A $$&lt;/span&gt;" vertex="1">
+          <mxGeometry height="110" width="280" x="1830" y="1150" as="geometry" />
+        </mxCell>
+        <mxCell id="Dtc2Ae3b6FUg7aYyZtZ3-46" edge="1" parent="1" source="Dtc2Ae3b6FUg7aYyZtZ3-34" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;" target="Dtc2Ae3b6FUg7aYyZtZ3-45">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Dtc2Ae3b6FUg7aYyZtZ3-47" edge="1" parent="1" source="Dtc2Ae3b6FUg7aYyZtZ3-37" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;" target="Dtc2Ae3b6FUg7aYyZtZ3-45">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="5ZTmnp53m1GMT_CJSDGO-8" edge="1" parent="1" source="Dtc2Ae3b6FUg7aYyZtZ3-50" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;defaultLabelBackgroundColor=page;labelPadding=0 4;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="Dtc2Ae3b6FUg7aYyZtZ3-8">
+          <mxGeometry relative="1" x="-0.2141" as="geometry">
+            <Array as="points">
+              <mxPoint x="630" y="1400" />
+              <mxPoint x="630" y="660" />
+              <mxPoint x="1325.7" y="660" />
+            </Array>
+            <mxPoint x="1300" y="640" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="Dtc2Ae3b6FUg7aYyZtZ3-50" parent="1" style="rounded=1;whiteSpace=wrap;html=1;absoluteArcSize=1;arcSize=14;strokeWidth=1;align=center;verticalAlign=middle;" value="&lt;h2&gt;$$ t \gets t + 1 $$&lt;/h2&gt;" vertex="1">
+          <mxGeometry height="68" width="160" x="1630" y="1369" as="geometry" />
+        </mxCell>
+        <mxCell id="Dtc2Ae3b6FUg7aYyZtZ3-68" edge="1" parent="1" source="Dtc2Ae3b6FUg7aYyZtZ3-64" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="Dtc2Ae3b6FUg7aYyZtZ3-67">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Dtc2Ae3b6FUg7aYyZtZ3-64" parent="1" style="rounded=1;whiteSpace=wrap;html=1;absoluteArcSize=1;arcSize=14;strokeWidth=1;align=left;verticalAlign=top;" value="&lt;h2&gt;　⑥ メトリクス i のRCAスコア&lt;br&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255)); font-size: 12px; font-weight: normal;&quot;&gt;$$ RCS_i = \log BF_{T_A} $$&lt;/span&gt;&lt;/h2&gt;" vertex="1">
+          <mxGeometry height="102" width="280" x="1830" y="1310" as="geometry" />
+        </mxCell>
+        <mxCell id="Dtc2Ae3b6FUg7aYyZtZ3-67" parent="1" style="rounded=1;whiteSpace=wrap;html=1;absoluteArcSize=1;arcSize=50100;strokeWidth=1;" value="終了" vertex="1">
+          <mxGeometry height="40" width="82.82" x="1928.5900000000001" y="1437" as="geometry" />
+        </mxCell>
+        <mxCell id="5ZTmnp53m1GMT_CJSDGO-2" connectable="0" parent="1" style="group" value="" vertex="1">
+          <mxGeometry height="230" width="531.41" x="1060" y="700" as="geometry" />
+        </mxCell>
+        <mxCell id="Dtc2Ae3b6FUg7aYyZtZ3-8" parent="5ZTmnp53m1GMT_CJSDGO-2" style="rounded=1;whiteSpace=wrap;html=1;absoluteArcSize=1;arcSize=14;strokeWidth=1;align=left;verticalAlign=top;" value="&lt;h2&gt;　① ARモデルによる予測 (時刻&amp;nbsp; &amp;nbsp; &amp;nbsp; &amp;nbsp; &amp;nbsp; &amp;nbsp; )&lt;/h2&gt;" vertex="1">
+          <mxGeometry height="230" width="531.4100000000001" as="geometry" />
+        </mxCell>
+        <mxCell id="Dtc2Ae3b6FUg7aYyZtZ3-9" parent="5ZTmnp53m1GMT_CJSDGO-2" style="rounded=1;whiteSpace=wrap;html=1;absoluteArcSize=1;arcSize=14;strokeWidth=1;align=center;labelPosition=center;verticalLabelPosition=middle;verticalAlign=top;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="&lt;h3 style=&quot;&quot;&gt;$$ M_0 $$&lt;/h3&gt;&lt;h3 style=&quot;&quot;&gt;&lt;span style=&quot;font-size: 14px; background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255)); font-weight: normal;&quot;&gt;$$ \hat{y}_{0,t | t-1} = m_{0,t-1}y^{(A)}_{t-1}$$&lt;/span&gt;&lt;/h3&gt;" vertex="1">
+          <mxGeometry height="110" width="198.77825475142947" x="46.65609607951405" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="Dtc2Ae3b6FUg7aYyZtZ3-10" parent="5ZTmnp53m1GMT_CJSDGO-2" style="rounded=1;whiteSpace=wrap;html=1;absoluteArcSize=1;arcSize=14;strokeWidth=1;align=center;labelPosition=center;verticalLabelPosition=middle;verticalAlign=top;fillColor=#ffe6cc;strokeColor=#d79b00;" value="&lt;h3 style=&quot;&quot;&gt;$$ M_1 $$&lt;/h3&gt;&lt;h3 style=&quot;&quot;&gt;&lt;span style=&quot;font-size: 14px; background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255)); font-weight: normal;&quot;&gt;$$ \hat{y}_{1,t | t-1} = m_{1,t-1}y^{(A)}_{t-1}$$&lt;/span&gt;&lt;/h3&gt;" vertex="1">
+          <mxGeometry height="110" width="198.77825475142947" x="292.762506724141" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="Dtc2Ae3b6FUg7aYyZtZ3-96" parent="5ZTmnp53m1GMT_CJSDGO-2" style="text;whiteSpace=wrap;html=1;fontSize=18;align=center;verticalAlign=middle;" value="$$ t - 1 $$" vertex="1">
+          <mxGeometry height="20" width="94.65631178639498" x="239.8472081010314" y="23" as="geometry" />
+        </mxCell>
+        <mxCell id="5ZTmnp53m1GMT_CJSDGO-4" connectable="0" parent="1" style="group" value="" vertex="1">
+          <mxGeometry height="36" width="200" x="1521.54" y="630" as="geometry" />
+        </mxCell>
+        <mxCell id="Dtc2Ae3b6FUg7aYyZtZ3-72" parent="5ZTmnp53m1GMT_CJSDGO-4" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=16;" value="を観測 (時刻&amp;nbsp; &amp;nbsp;)" vertex="1">
+          <mxGeometry height="30" width="124.99" x="44.00999999999999" y="6" as="geometry" />
+        </mxCell>
+        <mxCell id="Dtc2Ae3b6FUg7aYyZtZ3-73" parent="5ZTmnp53m1GMT_CJSDGO-4" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=16;" value="$$y^{(A)}_t$$" vertex="1">
+          <mxGeometry height="30" width="60" as="geometry" />
+        </mxCell>
+        <mxCell id="Dtc2Ae3b6FUg7aYyZtZ3-98" parent="5ZTmnp53m1GMT_CJSDGO-4" style="text;whiteSpace=wrap;html=1;fontSize=18;align=center;verticalAlign=middle;" value="$$ t $$" vertex="1">
+          <mxGeometry height="20" width="100" x="100" y="10" as="geometry" />
+        </mxCell>
+        <mxCell id="5ZTmnp53m1GMT_CJSDGO-6" connectable="0" parent="1" style="group" value="" vertex="1">
+          <mxGeometry height="197" width="359.99999999999994" x="650" y="780" as="geometry" />
+        </mxCell>
+        <mxCell id="Dtc2Ae3b6FUg7aYyZtZ3-1" parent="5ZTmnp53m1GMT_CJSDGO-6" style="rounded=1;whiteSpace=wrap;html=1;absoluteArcSize=1;arcSize=14;strokeWidth=1;align=center;labelPosition=center;verticalLabelPosition=middle;verticalAlign=top;" value="&lt;h2&gt;&amp;nbsp; 正常期間におけるBaysian ARの学習&lt;/h2&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div style=&quot;&quot;&gt;&lt;br&gt;&lt;/div&gt;&lt;div style=&quot;&quot;&gt;&lt;br&gt;&lt;/div&gt;&lt;div style=&quot;&quot;&gt;&lt;br&gt;&lt;/div&gt;&lt;div style=&quot;&quot;&gt;&lt;br&gt;&lt;/div&gt;&lt;div style=&quot;&quot;&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;正常期間の観測データによってNIG事前分布を更新&lt;/div&gt;" vertex="1">
+          <mxGeometry height="197" width="360" as="geometry" />
+        </mxCell>
+        <mxCell id="Dtc2Ae3b6FUg7aYyZtZ3-75" parent="5ZTmnp53m1GMT_CJSDGO-6" style="rounded=1;whiteSpace=wrap;html=1;absoluteArcSize=1;arcSize=14;strokeWidth=1;align=center;labelPosition=center;verticalLabelPosition=middle;verticalAlign=top;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="&lt;h3 style=&quot;&quot;&gt;&lt;span style=&quot;font-size: 14px; font-weight: 400;&quot;&gt;$$ \eta_{\text{prior}} \xrightarrow{\ \ D_N\ \ } \eta_{N} $$&lt;/span&gt;&lt;/h3&gt;" vertex="1">
+          <mxGeometry height="78.5" width="210" x="74.99999999999994" y="59.25" as="geometry" />
+        </mxCell>
+        <mxCell id="5ZTmnp53m1GMT_CJSDGO-10" connectable="0" parent="1" style="group" value="" vertex="1">
+          <mxGeometry height="290" width="409" x="1994" y="810" as="geometry" />
+        </mxCell>
+        <mxCell id="Dtc2Ae3b6FUg7aYyZtZ3-37" parent="5ZTmnp53m1GMT_CJSDGO-10" style="rounded=1;whiteSpace=wrap;html=1;absoluteArcSize=1;arcSize=14;strokeWidth=1;align=left;verticalAlign=top;" value="&lt;h2&gt;　④-2 NIGパラメータ更新&amp;nbsp;&lt;/h2&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="290" width="340" as="geometry" />
+        </mxCell>
+        <mxCell id="Dtc2Ae3b6FUg7aYyZtZ3-40" parent="5ZTmnp53m1GMT_CJSDGO-10" style="rounded=1;whiteSpace=wrap;html=1;absoluteArcSize=1;arcSize=14;strokeWidth=1;align=center;labelPosition=center;verticalLabelPosition=middle;verticalAlign=top;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="&lt;div&gt;&lt;span style=&quot;font-size: 14px;&quot;&gt;$$m_{0,t} \gets m_{0,t-1} $$&lt;/span&gt;&lt;/div&gt;&lt;p&gt;&lt;span style=&quot;color: rgb(0, 0, 0); font-size: 14px; background-color: rgb(236, 236, 236); float: none; display: inline !important;&quot;&gt;&lt;/span&gt;&lt;/p&gt;&lt;div&gt;&lt;span style=&quot;font-size: 14px;&quot;&gt;$$\kappa_{0,t} \gets \kappa_{0,t-1}$$&lt;/span&gt;&lt;/div&gt;&lt;p style=&quot;&quot;&gt;&lt;span style=&quot;color: rgb(0, 0, 0); font-size: 14px; background-color: rgb(236, 236, 236); float: none; display: inline !important;&quot;&gt;$$ \alpha_{0,t} \gets \alpha_{0,t-1} $$&lt;/span&gt;&lt;/p&gt;&lt;div&gt;&lt;span style=&quot;font-size: 14px;&quot;&gt;$$\beta_{0,t} \gets \beta_{0,t-1}$$&lt;/span&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="190" width="148.3" x="16" y="70" as="geometry" />
+        </mxCell>
+        <mxCell id="Dtc2Ae3b6FUg7aYyZtZ3-41" parent="5ZTmnp53m1GMT_CJSDGO-10" style="rounded=1;whiteSpace=wrap;html=1;absoluteArcSize=1;arcSize=14;strokeWidth=1;align=center;labelPosition=center;verticalLabelPosition=middle;verticalAlign=top;fillColor=#ffe6cc;strokeColor=#d79b00;" value="&lt;div&gt;&lt;span style=&quot;font-size: 14px;&quot;&gt;$$m_{1,t} \gets m_{1,t-1} $$&lt;/span&gt;&lt;/div&gt;&lt;p&gt;&lt;span style=&quot;color: rgb(0, 0, 0); font-size: 14px; background-color: rgb(236, 236, 236); float: none; display: inline !important;&quot;&gt;&lt;/span&gt;&lt;/p&gt;&lt;div&gt;&lt;span style=&quot;font-size: 14px;&quot;&gt;$$\kappa_{1,t} \gets \kappa_{1,t-1}$$&lt;/span&gt;&lt;/div&gt;&lt;p style=&quot;&quot;&gt;&lt;span style=&quot;color: rgb(0, 0, 0); font-size: 14px; background-color: rgb(236, 236, 236); float: none; display: inline !important;&quot;&gt;$$ \alpha_{1,t} \gets \alpha_{1,t-1} $$&lt;/span&gt;&lt;/p&gt;&lt;div&gt;&lt;span style=&quot;font-size: 14px;&quot;&gt;$$\beta_{1,t} \gets \beta_{1,t-1}$$&lt;/span&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="190" width="148.3" x="176" y="70" as="geometry" />
+        </mxCell>
+        <mxCell id="RpDW3Ks04s-y2vQLiRKC-31" parent="1" style="rounded=1;whiteSpace=wrap;html=1;absoluteArcSize=1;arcSize=50100;strokeWidth=1;movable=1;resizable=1;rotatable=1;deletable=1;editable=1;locked=0;connectable=1;" value="開始" vertex="1">
+          <mxGeometry height="40" width="91.0798725896598" x="784.4599999999999" y="713" as="geometry" />
+        </mxCell>
+        <mxCell id="Dtc2Ae3b6FUg7aYyZtZ3-34" parent="1" style="rounded=1;whiteSpace=wrap;html=1;absoluteArcSize=1;arcSize=14;strokeWidth=1;align=left;verticalAlign=top;" value="&lt;h2&gt;　⑤-1 Bayes Factorの更新&amp;nbsp;&lt;/h2&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="290" width="321.12" x="1652.88" y="810" as="geometry" />
+        </mxCell>
+        <mxCell id="Dtc2Ae3b6FUg7aYyZtZ3-35" parent="1" style="text;whiteSpace=wrap;html=1;" value="&lt;span style=&quot;color: rgb(0, 0, 0); font-family: Helvetica; font-size: 14px; font-style: normal; font-variant-ligatures: normal; font-variant-caps: normal; font-weight: 400; letter-spacing: normal; orphans: 2; text-align: center; text-indent: 0px; text-transform: none; widows: 2; word-spacing: 0px; -webkit-text-stroke-width: 0px; white-space: normal; background-color: rgb(236, 236, 236); text-decoration-thickness: initial; text-decoration-style: initial; text-decoration-color: initial; float: none; display: inline !important;&quot;&gt;$$ BF_t = BF_{t-1} \frac{p\left(y^{(A)}_t \mid D_{t-1}, M_1\right)}{p\left(y^{(A)}_t \mid D_{t-1}, M_0\right)} $$&amp;nbsp;&lt;/span&gt;" vertex="1">
+          <mxGeometry height="130" width="275.7140166258586" x="1662.1454959105147" y="880" as="geometry" />
+        </mxCell>
+        <mxCell id="Dtc2Ae3b6FUg7aYyZtZ3-36" parent="1" style="text;whiteSpace=wrap;html=1;" value="&lt;span style=&quot;color: rgb(0, 0, 0); font-family: Helvetica; font-size: 14px; font-style: normal; font-variant-ligatures: normal; font-variant-caps: normal; font-weight: 400; letter-spacing: normal; orphans: 2; text-align: center; text-indent: 0px; text-transform: none; widows: 2; word-spacing: 0px; -webkit-text-stroke-width: 0px; white-space: normal; background-color: rgb(236, 236, 236); text-decoration-thickness: initial; text-decoration-style: initial; text-decoration-color: initial; float: none; display: inline !important;&quot;&gt;$$ RCS_t = RCS_{t-1} +&amp;nbsp; \log\frac{p\left(y^{(A)}_t \mid D_{t-1}, M_1\right)}{p\left(y^{(A)}_t \mid&amp;nbsp; D_{t-1}, M_0\right)} $$&amp;nbsp;&lt;/span&gt;" vertex="1">
+          <mxGeometry height="130" width="275.7140166258586" x="1655.8754959105147" y="960" as="geometry" />
+        </mxCell>
+        <mxCell id="GK9CwnIjXFCPVo2xDSW0-2" parent="1" style="rounded=1;whiteSpace=wrap;html=1;absoluteArcSize=1;arcSize=14;strokeWidth=1;align=center;labelPosition=center;verticalLabelPosition=middle;verticalAlign=top;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="&lt;h3 style=&quot;&quot;&gt;&lt;br&gt;&lt;/h3&gt;" vertex="1">
+          <mxGeometry height="40" width="56" x="2145" y="1220.12" as="geometry" />
+        </mxCell>
+        <mxCell id="GK9CwnIjXFCPVo2xDSW0-3" parent="1" style="rounded=1;whiteSpace=wrap;html=1;absoluteArcSize=1;arcSize=14;strokeWidth=1;align=center;labelPosition=center;verticalLabelPosition=middle;verticalAlign=top;fillColor=#ffe6cc;strokeColor=#d79b00;" value="&lt;h3 style=&quot;&quot;&gt;&lt;br&gt;&lt;/h3&gt;" vertex="1">
+          <mxGeometry height="40" width="56" x="2145" y="1288.87" as="geometry" />
+        </mxCell>
+        <mxCell id="GK9CwnIjXFCPVo2xDSW0-5" parent="1" style="text;whiteSpace=wrap;html=1;fontSize=16;verticalAlign=middle;" value="$$ M_1 $$" vertex="1">
+          <mxGeometry height="58" width="75.27837315071359" x="2203.5116268492866" y="1211.12" as="geometry" />
+        </mxCell>
+        <mxCell id="GK9CwnIjXFCPVo2xDSW0-8" parent="1" style="text;whiteSpace=wrap;html=1;fontSize=16;verticalAlign=middle;" value="$$ M_0 $$" vertex="1">
+          <mxGeometry height="58" width="75.27837315071359" x="2203.5116268492866" y="1279.87" as="geometry" />
+        </mxCell>
+        <mxCell id="Dtc2Ae3b6FUg7aYyZtZ3-12" parent="1" style="rounded=1;whiteSpace=wrap;html=1;absoluteArcSize=1;arcSize=14;strokeWidth=1;align=left;verticalAlign=top;" value="&lt;h2&gt;　② 事後予測分布の導出&lt;/h2&gt;" vertex="1">
+          <mxGeometry height="360" width="531.41" x="1060" y="1009" as="geometry" />
+        </mxCell>
+        <mxCell id="Dtc2Ae3b6FUg7aYyZtZ3-25" parent="1" style="rounded=1;whiteSpace=wrap;html=1;absoluteArcSize=1;arcSize=14;strokeWidth=1;align=center;labelPosition=center;verticalLabelPosition=middle;verticalAlign=top;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="&lt;p style=&quot;&quot;&gt;&lt;span style=&quot;font-size: 14px;&quot;&gt;$$ Y^{(A)}_t \mid D_{t-1} , M_0 \sim t_{2\alpha_{0,t-1}} \left( m_{0,t-1}y^{(A)}_{t-1}, \sqrt{\frac{\beta_{0,t-1}}{\alpha_{0,t-1}}\left( 1+ \frac{{y^{(A)}_{t-1}}^2}{\kappa_{0,t-1}} \right)} \right)$$&amp;nbsp;&lt;/span&gt;&lt;/p&gt;" vertex="1">
+          <mxGeometry height="110" width="487.5" x="1081.96" y="1080" as="geometry" />
+        </mxCell>
+        <mxCell id="Dtc2Ae3b6FUg7aYyZtZ3-28" parent="1" style="rounded=1;whiteSpace=wrap;html=1;absoluteArcSize=1;arcSize=14;strokeWidth=1;align=center;labelPosition=center;verticalLabelPosition=middle;verticalAlign=top;fillColor=#ffe6cc;strokeColor=#d79b00;" value="&lt;p style=&quot;&quot;&gt;&lt;span style=&quot;font-size: 14px;&quot;&gt;$$ Y^{(A)}_t \mid D_{t-1} , M_1 \sim t_{2\alpha_{1,t-1}} \left( m_{1,t-1}y^{(A)}_{t-1}, \sqrt{\frac{\beta_{1,t-1}}{\alpha_{1,t-1}}\left( 1+ \frac{{y^{(A)}_{t-1}}^2}{\kappa_{1,t-1}} \right)} \right)$$&amp;nbsp;&lt;/span&gt;&lt;/p&gt;" vertex="1">
+          <mxGeometry height="110" width="487.5" x="1081.96" y="1220.12" as="geometry" />
+        </mxCell>
+        <mxCell id="GK9CwnIjXFCPVo2xDSW0-6" parent="1" style="text;whiteSpace=wrap;html=1;fontSize=16;verticalAlign=middle;movable=1;resizable=1;rotatable=1;deletable=1;editable=1;locked=0;connectable=1;" value="に関する処理" vertex="1">
+          <mxGeometry height="58" width="148.3" x="2234.0000000000005" y="1211.12" as="geometry" />
+        </mxCell>
+        <mxCell id="GK9CwnIjXFCPVo2xDSW0-7" parent="1" style="text;whiteSpace=wrap;html=1;fontSize=16;verticalAlign=middle;" value="に関する処理" vertex="1">
+          <mxGeometry height="58" width="148.3" x="2234" y="1279.87" as="geometry" />
+        </mxCell>
+        <mxCell id="5ZTmnp53m1GMT_CJSDGO-17" connectable="0" parent="1" style="group" value="" vertex="1">
+          <mxGeometry height="250" width="365" x="647.5" y="1064" as="geometry" />
+        </mxCell>
+        <mxCell id="Dtc2Ae3b6FUg7aYyZtZ3-5" parent="5ZTmnp53m1GMT_CJSDGO-17" style="rounded=1;whiteSpace=wrap;html=1;absoluteArcSize=1;arcSize=14;strokeWidth=1;align=left;verticalAlign=top;" value="&lt;h2&gt;　両モデルのパラメータの初期化&lt;/h2&gt;" vertex="1">
+          <mxGeometry height="250" width="365" as="geometry" />
+        </mxCell>
+        <mxCell id="Dtc2Ae3b6FUg7aYyZtZ3-3" parent="5ZTmnp53m1GMT_CJSDGO-17" style="rounded=1;whiteSpace=wrap;html=1;absoluteArcSize=1;arcSize=14;strokeWidth=1;align=center;labelPosition=center;verticalLabelPosition=middle;verticalAlign=top;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="&lt;h3 style=&quot;&quot;&gt;$$ M_0 $$&lt;/h3&gt;&lt;h3 style=&quot;&quot;&gt;&lt;span style=&quot;font-size: 14px; background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255)); font-weight: normal;&quot;&gt;$$ \eta_{0,T_N} \gets \eta_{N} $$&lt;/span&gt;&lt;/h3&gt;" vertex="1">
+          <mxGeometry height="110" width="152.33" x="20" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="Dtc2Ae3b6FUg7aYyZtZ3-4" parent="5ZTmnp53m1GMT_CJSDGO-17" style="rounded=1;whiteSpace=wrap;html=1;absoluteArcSize=1;arcSize=14;strokeWidth=1;align=center;labelPosition=center;verticalLabelPosition=middle;verticalAlign=top;fillColor=#ffe6cc;strokeColor=#d79b00;" value="&lt;h3 style=&quot;&quot;&gt;$$ M_1 $$&lt;/h3&gt;&lt;h3 style=&quot;&quot;&gt;&lt;span style=&quot;font-size: 14px; background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255)); font-weight: normal;&quot;&gt;$$ \eta_{1,T_N} \gets \eta_{\text{prior}} $$&lt;/span&gt;&lt;/h3&gt;" vertex="1">
+          <mxGeometry height="110" width="152.33" x="194" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="Dtc2Ae3b6FUg7aYyZtZ3-6" parent="5ZTmnp53m1GMT_CJSDGO-17" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=14;" value="$$ RCS_{t=0} = 0$$&amp;nbsp;" vertex="1">
+          <mxGeometry height="30" width="152.32804563509734" x="109.54937407598732" y="210" as="geometry" />
+        </mxCell>
+        <mxCell id="Dtc2Ae3b6FUg7aYyZtZ3-21" parent="1" style="rounded=1;whiteSpace=wrap;html=1;absoluteArcSize=1;arcSize=14;strokeWidth=1;align=left;verticalAlign=top;" value="&lt;h2&gt;　④ 両仮説の予測分布を評価&lt;/h2&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="150" width="561.41" x="1703" y="610" as="geometry" />
+        </mxCell>
+        <mxCell id="Dtc2Ae3b6FUg7aYyZtZ3-31" parent="1" style="rounded=1;whiteSpace=wrap;html=1;absoluteArcSize=1;arcSize=14;strokeWidth=1;align=center;labelPosition=center;verticalLabelPosition=middle;verticalAlign=top;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="&lt;p style=&quot;&quot;&gt;&lt;span style=&quot;font-size: 14px;&quot;&gt;$$ p\left(y^{(A)}_t \mid D_{t-1}, M_0\right) $$&amp;nbsp;&lt;/span&gt;&lt;/p&gt;" vertex="1">
+          <mxGeometry height="68" width="220" x="1743" y="660" as="geometry" />
+        </mxCell>
+        <mxCell id="Dtc2Ae3b6FUg7aYyZtZ3-32" parent="1" style="rounded=1;whiteSpace=wrap;html=1;absoluteArcSize=1;arcSize=14;strokeWidth=1;align=center;labelPosition=center;verticalLabelPosition=middle;verticalAlign=top;fillColor=#ffe6cc;strokeColor=#d79b00;" value="&lt;p style=&quot;&quot;&gt;&lt;span style=&quot;font-size: 14px;&quot;&gt;$$ p\left(y^{(A)}_t \mid D_{t-1}, M_1\right) $$&amp;nbsp;&lt;/span&gt;&lt;/p&gt;" vertex="1">
+          <mxGeometry height="68" width="220" x="2008" y="660" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

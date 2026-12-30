@@ -30,6 +30,18 @@ class ARBayesFactorPrior:
     alpha: float = 2.0
     beta: float = 1.0
 
+    def coefficient_parameters(
+        self, order: int, include_intercept: bool = True,
+    ) -> tuple[np.ndarray, np.ndarray]:
+        """Mean and diagonal precision, in design-column order."""
+        dimension = order + int(include_intercept)
+        mean = np.full(dimension, self.lag_mean, dtype=float)
+        precision = np.full(dimension, self.lag_precision, dtype=float)
+        if include_intercept:
+            mean[0] = self.intercept_mean
+            precision[0] = self.intercept_precision
+        return mean, precision
+
     def __post_init__(self) -> None:
         if self.intercept_precision <= 0:
             raise ValueError("intercept_precision must be positive")
@@ -102,6 +114,28 @@ class ARRegimeShiftPrior:
             raise ValueError(
                 "variance_integration_tolerance must be positive"
             )
+
+
+def _numerical_constant_threshold(
+    y: np.ndarray,
+    ulp_multiplier: float = 8.0,
+) -> tuple[bool, float, float]:
+    """Detect variation no larger than a few float64 representation steps.
+
+    The check is relative to the observed normal-window magnitude and uses no
+    abnormal-period information.  It catches decimal parsing noise such as
+    two nominally identical latency values differing by only 3--4 ULPs while
+    preserving genuinely low-variance metrics measured near zero.
+    """
+    values = np.asarray(y, dtype=float)
+    values = values[np.isfinite(values)]
+    if values.size == 0:
+        return True, 0.0, 0.0
+    span = float(np.max(values) - np.min(values))
+    reference = float(np.max(np.abs(values)))
+    ulp = float(np.spacing(reference))
+    threshold = ulp_multiplier * ulp
+    return bool(span <= threshold), span, threshold
 
 
 def _normal_only_standardize(
@@ -238,13 +272,7 @@ def _bayesian_ar_log_marginal(
     target = np.asarray(target, dtype=float)
     if design.ndim != 2 or target.ndim != 1:
         raise ValueError("design must be 2-D and target must be 1-D")
-    dimension = design.shape[1]
-    prior_mean = np.full(dimension, prior.lag_mean, dtype=float)
-    prior_mean[0] = prior.intercept_mean
-    prior_precision = np.concatenate([
-        [prior.intercept_precision],
-        np.full(dimension - 1, prior.lag_precision, dtype=float),
-    ])
+    prior_mean, prior_precision = prior.coefficient_parameters(design.shape[1] - 1)
     log_marginal, posterior_mean, alpha_n, beta_n = (
         _bayesian_regression_log_marginal(
             design,

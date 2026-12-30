@@ -6,7 +6,7 @@ import shlex
 import sys
 import time
 from functools import lru_cache
-from experiments.config import load_config, resolve_granularity
+from experiments.config import DEFAULT_CONFIG_PATH, load_config, resolve_granularity
 from experiments.paths import case_result_dir
 from benchmarks.base import BenchmarkCase
 from data_loader import (
@@ -14,6 +14,7 @@ from data_loader import (
     load_processed_case,
     load_timeseries_data,
     load_benchmark_processed_case,
+    list_benchmark_processed_cases,
 )
 from evaluation import (
     aggregate_canonical_metrics,
@@ -33,6 +34,11 @@ _AMBER_TIME_SERIES_DIAGNOSTIC_KEYS = {
     "standardized_residual_normal",
     "standardized_residual_abnormal",
     "forecast_uncertainty_multiplier",
+    "rcs_path",
+    "prediction_m0",
+    "prediction_m1",
+    "log_predictive_m0",
+    "log_predictive_m1",
 }
 
 
@@ -53,19 +59,15 @@ def select_amber_diagnostics(
     if mode == "none" or diagnostics is None:
         return None
 
-    compact = {
-        key: value
-        for key, value in diagnostics.items()
-        if key != "metrics"
-    }
-    compact["metrics"] = [
-        {
-            key: value
-            for key, value in metric.items()
-            if key not in _AMBER_TIME_SERIES_DIAGNOSTIC_KEYS
-        }
-        for metric in diagnostics.get("metrics", [])
-    ]
+    compact = dict(diagnostics)
+    compact.pop("ranking_path", None)
+    for level in ("metrics", "services"):
+        if level in diagnostics:
+            compact[level] = [
+                {key: value for key, value in row.items()
+                 if key not in _AMBER_TIME_SERIES_DIAGNOSTIC_KEYS}
+                for row in diagnostics[level]
+            ]
     return compact
 
 
@@ -389,13 +391,7 @@ def run_experiment(
             )
 
     elif target_model == "amber":
-        import pandas as pd
-
-        from models.amber import AMBER, NIG
-        from models.ar_bayes_factor import (
-            ARBayesFactorPrior,
-            ARRegimeShiftPrior,
-        )
+        from models.amber import AMBER
 
         if benchmark_case is not None:
             (
@@ -436,136 +432,12 @@ def run_experiment(
         model_aggregate = (
             "service" if granularity == "service" else "metric"
         )
-        params = config["model"].get("params", {})
-        prior_params = params.get("prior", {})
-
-        prior = NIG(
-            m=float(prior_params.get("m", 0.0)),
-            kappa=float(prior_params.get("kappa", 1e-3)),
-            alpha=float(prior_params.get("alpha", 2.0)),
-            beta=float(prior_params.get("beta", 1.0)),
-        )
-        ar_bayes_prior_params = params.get("ar_bayes_prior", {})
-        ar_bayes_prior = ARBayesFactorPrior(
-            intercept_mean=float(
-                ar_bayes_prior_params.get("intercept_mean", 0.0)
-            ),
-            lag_mean=float(ar_bayes_prior_params.get("lag_mean", 0.0)),
-            intercept_precision=float(
-                ar_bayes_prior_params.get("intercept_precision", 0.01)
-            ),
-            lag_precision=float(
-                ar_bayes_prior_params.get("lag_precision", 1.0)
-            ),
-            alpha=float(ar_bayes_prior_params.get("alpha", 2.0)),
-            beta=float(ar_bayes_prior_params.get("beta", 1.0)),
-        )
-        regime_shift_params = params.get("ar_regime_shift_prior", {})
-        ar_regime_shift_prior = ARRegimeShiftPrior(
-            intercept_precision=float(
-                regime_shift_params.get("intercept_precision", 0.25)
-            ),
-            lag_precision=float(
-                regime_shift_params.get("lag_precision", 1.0)
-            ),
-            inclusion_probability=float(
-                regime_shift_params.get(
-                    "inclusion_probability",
-                    min(
-                        0.5,
-                        1.0 / (int(params.get("ar_order", 3)) + 1),
-                    ),
-                )
-            ),
-            variance_inclusion_probability=float(
-                regime_shift_params.get(
-                    "variance_inclusion_probability",
-                    1.0,
-                )
-            ),
-            log_variance_sd=float(
-                regime_shift_params.get("log_variance_sd", 0.7)
-            ),
-            variance_quadrature_points=int(
-                regime_shift_params.get("variance_quadrature_points", 4)
-            ),
-            variance_integration=regime_shift_params.get(
-                "variance_integration", "fixed_gh"
-            ),
-            variance_integration_tolerance=float(
-                regime_shift_params.get(
-                    "variance_integration_tolerance", 1e-6
-                )
-            ),
-        )
-
-        rca_model = AMBER(
-            ar_order=int(params.get("ar_order", 3)),
-            ridge=float(params.get("ridge", 1e-3)),
-            min_scale=float(params.get("min_scale", 1e-6)),
-            relative_scale_floor=float(
-                params.get("relative_scale_floor", 1e-3)
-            ),
-            winsor_quantile=params.get("winsor_quantile"),
-            prior=prior,
+        diagnostics_mode = config.get("output", {}).get("amber_diagnostics", "full")
+        rca_model = AMBER.from_params(
+            config["model"].get("params", {}),
             aggregate=model_aggregate,
             service_aggregation=service_method,
-            residualization=params.get(
-                "residualization",
-                "ar",
-            ),
-            scoring=params.get(
-                "scoring",
-                "bayes_factor",
-            ),
-            ar_input_scaling=params.get(
-                "ar_input_scaling",
-                "none",
-            ),
-            ar_stationarity=params.get(
-                "ar_stationarity",
-                "none",
-            ),
-            stationarity_radius=float(
-                params.get("stationarity_radius", 0.98)
-            ),
-            counterfactual_bounds=params.get(
-                "counterfactual_bounds",
-                "normal_range",
-            ),
-            horizon_aware_uncertainty=bool(
-                params.get("horizon_aware_uncertainty", False)
-            ),
-            forecast_error_covariance=params.get(
-                "forecast_error_covariance", "diagonal"
-            ),
-            ar_bayes_prior=ar_bayes_prior,
-            ar_regime_shift_prior=ar_regime_shift_prior,
-            ar_intervention_shapes=params.get(
-                "ar_intervention_shapes",
-                ["step", "ramp", "exp_rise", "exp_decay", "step_ramp"],
-            ),
-            ar_intervention_onset_offsets=params.get(
-                "ar_intervention_onset_offsets", [0]
-            ),
-            ar_intervention_half_life=float(
-                params.get("ar_intervention_half_life", 10.0)
-            ),
-            ar_intervention_precision=float(
-                params.get("ar_intervention_precision", 0.1)
-            ),
-            ar_intervention_onset_prior_decay=float(
-                params.get("ar_intervention_onset_prior_decay", 0.0)
-            ),
-            ar_null_calibration_fractions=params.get(
-                "ar_null_calibration_fractions", []
-            ),
-            ar_null_calibration_quantile=float(
-                params.get("ar_null_calibration_quantile", 0.9)
-            ),
-            ar_null_calibration_mode=params.get(
-                "ar_null_calibration_mode", "subtract"
-            ),
+            store_trace=diagnostics_mode == "full",
         )
 
         if granularity == "service":
@@ -736,10 +608,6 @@ def run_experiment(
     # This is observational output only: AMBER's scoring and ranking are
     # completed above before diagnostics are copied into the result artifact.
     if target_model == "amber":
-        diagnostics_mode = config.get("output", {}).get(
-            "amber_diagnostics",
-            "full",
-        )
         diagnostics = select_amber_diagnostics(
             rca_model.diagnostics_,
             diagnostics_mode,
@@ -798,10 +666,10 @@ def main():
     """コマンドラインから単一実行された場合の入り口"""
     parser = argparse.ArgumentParser(description="Run RCA Evaluation")
     parser.add_argument("--dataset", type=str, required=True)
-    parser.add_argument("--fault", type=str, required=True)
+    parser.add_argument("--fault", required=True, help="Fault directory, e.g. adservice_cpu")
     parser.add_argument("--run", type=int, required=True)
     parser.add_argument("--batch", action="store_true", help="Suppress detailed metrics output")
-    parser.add_argument("--config", default="configs/amber.yaml",)
+    parser.add_argument("--config", default=str(DEFAULT_CONFIG_PATH))
     parser.add_argument("--granularity", choices=["service", "metric"], default=None,)
     args = parser.parse_args()
 
@@ -810,6 +678,18 @@ def main():
         config,
         args.granularity,
     )
+
+    benchmark_case = None
+    if config.get("benchmark", {}).get("name") == "rcaeval_re1":
+        case_id = f"{args.dataset}__{args.fault}__{args.run}"
+        cases = list_benchmark_processed_cases(
+            benchmark="rcaeval_re1", dataset=args.dataset,
+            strategy=config["model"].get("preprocess_strategy", "default"),
+            processed_root=config["paths"]["processed_data_dir"],
+        )
+        benchmark_case = next((c for c in cases if c.case_id == case_id), None)
+        if benchmark_case is None:
+            parser.error(f"No processed RCAEval case found for {case_id}")
 
     command_label = " ".join(
         [shlex.quote(sys.executable), shlex.quote("src/main.py"), *(shlex.quote(arg) for arg in sys.argv[1:])]
@@ -828,7 +708,8 @@ def main():
             config_path=args.config,
             granularity=granularity,
             batch=args.batch,
-        )    
+            benchmark_case=benchmark_case,
+        )
     except KeyboardInterrupt:
         status = "interrupted"
         reason = "Interrupted by user (SIGINT)"
