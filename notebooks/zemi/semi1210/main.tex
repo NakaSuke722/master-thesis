@@ -1,0 +1,869 @@
+% !TeX encoding = UTF-8
+
+\documentclass[dvipdfmx, 11pt, aspectratio=169, notheorems]{beamer} 
+
+% --- Beamer用日本語設定 ---
+\usepackage{bxdpx-beamer}
+\usepackage{pxjahyper}
+%\usepackage{minijs}
+\renewcommand{\kanjifamilydefault}{\gtdefault}
+
+% --- デザイン設定 ---
+\usetheme{Madrid}
+\usecolortheme{default}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{itemize items}[circle]
+\usefonttheme[onlymath]{serif}
+\linespread{1.2}
+
+% --- 図表のキャプション設定 ---
+\setbeamertemplate{caption}[numbered] % 図表番号を表示する（デフォルトは非表示）
+\renewcommand{\figurename}{図}
+\renewcommand{\tablename}{表}
+
+% --- パッケージ読み込み ---
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{color}
+\usepackage{mathtools, amssymb, bm, amsmath}
+\usepackage{newtxtext, newtxmath}
+\usepackage{setspace} 
+\usepackage{cleveref}
+\usepackage{tikz}
+
+\usetikzlibrary{bayesnet}
+\usetikzlibrary{arrows.meta}
+
+% \crefの日本語化設定
+\crefname{equation}{式}{式}
+\crefname{figure}{図}{図}
+\crefname{table}{表}{表}
+\crefname{section}{節}{節}
+\newcommand{\crefrangeconjunction}{--}
+
+% --- 数式コマンドの定義 ---
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\pb}{\mathbb{P}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\var}{\operatorname{Var}}
+\newcommand{\cov}{\operatorname{Cov}}
+\newcommand{\corr}{\operatorname{Corr}}
+\newcommand{\ind}{\mathbf{1}} 
+\newcommand{\pto}{\xrightarrow{\ \ p\ \ }}
+\newcommand{\dto}{\xrightarrow{\ \ d\ \ }}
+\newcommand{\asto}{\xrightarrow{\ \ a.s.\ \ }}
+\newcommand{\iid}{\stackrel{\mathrm{i.i.d.}}{\sim}}
+\newcommand{\Nd}{\mathcal{N}}
+\newcommand{\pdif}[2]{\frac{\partial #1}{\partial #2}}
+\DeclareMathOperator*{\argmax}{arg\,max}
+\DeclareMathOperator*{\argmin}{arg\,min}
+
+% --- 定理環境の日本語化 ---
+\setbeamertemplate{theorems}[numbered]
+
+\newtheorem{theorem}{定理}
+\newtheorem{definition}{定義}
+\newtheorem{lemma}{補題}
+\newtheorem{proposition}{命題}
+\newtheorem{corollary}{系}
+\renewcommand{\proofname}{\textbf{証明}}
+
+% allowframebreaksによる連番（I, II...）を非表示にする設定
+\setbeamertemplate{frametitle continuation}{}
+
+% --- 表紙情報 ---
+\title[タイトル]{タイトル}
+\subtitle{サブタイトル}
+\author[氏名]{氏名}
+\institute[早稲田大学]{早稲田大学 基幹理工学研究科 数学応用数理専攻\\清水研究室}
+\date{\today}
+
+% --- 本文開始 ---
+\begin{document}
+% AMBER 理論説明：既存 Beamer の document 環境内に \input する本文。
+% 必要パッケージ：amsmath, amssymb, bm, booktabs, tikz（標準的な Beamer 環境）
+% スライド内の証明は切片なし AR(1) に限定。
+% 既存テンプレートとの衝突を避けるため、このファイルではマクロ・テーマを変更しない。
+
+\section{モデルの定式化}
+
+\begin{frame}{AMBER：何を計算するのか}
+\centering
+\begin{tikzpicture}[every node/.style={align=center,font=\small},
+ b/.style={draw=structure.fg,rounded corners=2pt,fill=structure.fg!6,minimum height=9mm,text width=36mm}]
+\node[b] (in) at (0,0) {標準化済み\\メトリクス時系列};
+\node[b,text width=43mm] (model) at (5.0,0) {Bayesian AR\\パラメータの事後分布};
+\node[b] (score) at (10,0) {逐次対数 Bayes Factor\\（証拠スコア）};
+\draw[->,thick] (in)--(model); \draw[->,thick] (model)--(score);
+\node[b,text width=43mm] (out) at (10,-1.7) {サービス集約・順位付け\\（RCA 出力）};
+\draw[->,thick] (score)--(out);
+\node[align=left,text width=73mm] at (3.7,-1.7) {新しい観測値が到着するたびに、\\予測・証拠評価・事後更新を行う。};
+\end{tikzpicture}
+\vspace{2mm}
+\begin{block}{本発表の問い}
+\centering 正常期間と障害期間で、時系列の条件付き生成モデルが変化したことを、どのように評価するか？
+\end{block}
+\end{frame}
+
+\begin{frame}{入力と時刻の記法}
+\small
+メトリクス $i\in\{1,\ldots,M\}$、サービス $s\in\{1,\ldots,S\}$、所属集合 $\mathcal M_s=\{i:s(i)=s\}$。全観測点数を $T$、観測値を $x_{i,t}$ とし、障害発生時刻 $t_F$ は既知とする。
+\begin{center}
+\begin{tikzpicture}[every node/.style={font=\small}]
+\fill[blue!10] (0,0) rectangle (6,0.7); \fill[red!10] (6,0) rectangle (11.8,0.7);
+\draw[thick,blue!65!black] (0,0)--(6,0); \draw[thick,red!70!black] (6,0)--(11.8,0);
+\draw[dashed] (6,-.6)--(6,1.05);
+\node at (3,.35) {正常期間：$T_N=t_F-1$};
+\node at (8.9,.35) {障害期間：$T_A=T-t_F+1$};
+\node[above] at (6,1.05) {$t_F$};
+\node[below] at (0,0) {$t=1$}; \node[below left] at (6,0) {$t=T_N$};
+\node[below right] at (6,0) {$h=1$}; \node[below] at (11.8,0) {$h=T_A$};
+\end{tikzpicture}
+\end{center}
+\[
+ x_{i,t}^{(N)}=x_{i,t}\ (1\le t\le T_N),\qquad
+ x_{i,h}^{(A)}=x_{i,T_N+h}\ (1\le h\le T_A).
+\]
+正常期間のみから $\mu_i=T_N^{-1}\sum_t x_{i,t}^{(N)}$、
+$\sigma_i=\sqrt{T_N^{-1}\sum_t(x_{i,t}^{(N)}-\mu_i)^2}$ を求め、
+\[
+ y_{i,t}^{(N)}=\frac{x_{i,t}^{(N)}-\mu_i}{\sigma_i},\qquad
+ y_{i,h}^{(A)}=\frac{x_{i,h}^{(A)}-\mu_i}{\sigma_i}.
+\]
+\footnotesize $\sigma_i>0$ を仮定（定数系列には別途尺度の処理が必要）。標準化係数は固定する。
+\end{frame}
+
+\begin{frame}{最も単純な Bayesian AR(1)}
+\small
+以下ではメトリクス $i$ を固定し、添字 $i$ を省略する。導出のため連結した系列を $y_t$ と書く：
+\[
+ y_t=\begin{cases}y_t^{(N)}&1\le t\le T_N,\\ y_{t-T_N}^{(A)}&T_N<t\le T_N+T_A.\end{cases}
+\]
+$Y_t$ は確率変数、$y_t$ はその観測値。まず切片なしのモデルを考える。
+\begin{block}{Gaussian AR(1)}
+\[
+ Y_t=\phi Y_{t-1}+\varepsilon_t,\qquad
+ \varepsilon_t\mid\phi,\sigma^2\overset{\mathrm{i.i.d.}}{\sim}\mathcal N(0,\sigma^2).
+\]
+\end{block}
+未知パラメータは $\phi\in\mathbb R$（自己回帰係数）と $\sigma^2>0$（攪乱項の分散）。$\sigma^2$ は標準化に用いた $\sigma_i^2$ とは異なる。
+\medskip
+初期観測値 $y_1$ を所与とする有限期間の条件付きモデル。切片なしは導出用であり、定常性や平均変化の一般的表現は保証しない。
+\end{frame}
+
+\begin{frame}{観測情報と条件付き尤度}
+\small
+$D_{t-1}=(y_1,\ldots,y_{t-1})$ を時刻 $t-1$ までの観測データとする（対応する情報は $\mathcal F_{t-1}=\sigma(Y_1,\ldots,Y_{t-1})$）。
+\[
+ Y_t\mid D_{t-1},\phi,\sigma^2\sim\mathcal N(\phi y_{t-1},\sigma^2).
+\]
+$n$ 個の遷移を扱うため、$u_r=y_r,\ v_r=y_{r+1}$（$r=1,\ldots,n$）と置く。データは $D_{n+1}$、回帰標本数は $n$。
+\begin{align*}
+ L_n(\phi,\sigma^2)
+ &=\prod_{r=1}^{n}p(v_r\mid y_1,\ldots,y_r,\phi,\sigma^2)\\
+ &=\prod_{r=1}^{n}\frac{1}{\sqrt{2\pi\sigma^2}}
+       \exp\left[-\frac{(v_r-\phi u_r)^2}{2\sigma^2}\right]\\
+ &=(2\pi\sigma^2)^{-n/2}
+       \exp\left[-\frac{1}{2\sigma^2}\sum_{r=1}^{n}(v_r-\phi u_r)^2\right].
+\end{align*}
+\textbf{観測値の独立性ではなく、過去を条件とした密度の積。} 初期値の分布は尤度に含めない。
+\end{frame}
+
+\begin{frame}{正規逆ガンマ事前分布（NIG）}
+\small
+$\boldsymbol\eta_0=(\alpha_0,\beta_0,m_0,\kappa_0)$ を学習前の初期ハイパーパラメータとする。
+\[
+ \phi\mid\sigma^2\sim\mathcal N\left(m_0,\frac{\sigma^2}{\kappa_0}\right),\qquad
+ \sigma^2\sim\mathrm{IG}(\alpha_0,\beta_0).
+\]
+$\alpha_0>1,\ \beta_0>0,\ \kappa_0>0,\ m_0\in\mathbb R$（予測の二次モーメントも存在する設定）。密度は
+\begin{align*}
+ p(\phi\mid\sigma^2)&=\sqrt{\frac{\kappa_0}{2\pi\sigma^2}}
+    \exp\left[-\frac{\kappa_0(\phi-m_0)^2}{2\sigma^2}\right],\\
+ p(\sigma^2)&=\frac{\beta_0^{\alpha_0}}{\Gamma(\alpha_0)}
+    (\sigma^2)^{-\alpha_0-1}\exp\left(-\frac{\beta_0}{\sigma^2}\right).
+\end{align*}
+\begin{center}
+\begin{tabular}{cl@{\qquad}cl}
+$m_0$&$\phi$ の中心&$\kappa_0$&$\phi$ の条件付き精度の尺度\\
+$\alpha_0$&IG の形状&$\beta_0$&IG の尺度
+\end{tabular}
+\end{center}
+\footnotesize $\Gamma(a)=\int_0^\infty z^{a-1}e^{-z}\,dz$（$a>0$）。IG は上記のパラメータ化を用いる。
+\end{frame}
+
+\section{AR(1) の共役更新}
+
+\begin{frame}{一括更新の導出 (1)：Bayes の定理}
+\small
+$n$ 遷移を観測した後の事後密度は、初期値を所与として
+\[
+ p(\phi,\sigma^2\mid D_{n+1})\propto
+ L_n(\phi,\sigma^2)\,p(\phi\mid\sigma^2)\,p(\sigma^2).
+\]
+尤度と事前密度を代入し、$\phi,\sigma^2$ に依存しない因子のみを除くと、
+\begin{align*}
+ p(\phi,\sigma^2\mid D_{n+1})
+ &\propto (\sigma^2)^{-n/2}(\sigma^2)^{-1/2}(\sigma^2)^{-\alpha_0-1}\\
+ &\quad\times\exp\left[-\frac{\sum_{r=1}^n(v_r-\phi u_r)^2}{2\sigma^2}\right]\\
+ &\quad\times\exp\left[-\frac{\kappa_0(\phi-m_0)^2+2\beta_0}{2\sigma^2}\right]\\
+ &=(\sigma^2)^{-(\alpha_0+n/2+3/2)}
+ \exp\left[-\frac{Q(\phi)+2\beta_0}{2\sigma^2}\right]
+ \quad\text{（比例関係）}.
+\end{align*}
+ここで $Q(\phi)=\sum_{r=1}^n(v_r-\phi u_r)^2+\kappa_0(\phi-m_0)^2$。
+\end{frame}
+
+\begin{frame}{一括更新の導出 (2)：二次式を展開する}
+\small
+\begin{align*}
+ Q(\phi)&=\sum_{r=1}^n(v_r^2-2\phi u_rv_r+\phi^2u_r^2)
+       +\kappa_0(\phi^2-2m_0\phi+m_0^2)\\
+ &=\left(\kappa_0+\sum_{r=1}^n u_r^2\right)\phi^2
+ -2\left(\kappa_0m_0+\sum_{r=1}^n u_rv_r\right)\phi\\
+ &\quad+\sum_{r=1}^n v_r^2+\kappa_0m_0^2.
+\end{align*}
+そこで $n$ 遷移後のハイパーパラメータの一部を
+\[
+ \kappa_n:=\kappa_0+\sum_{r=1}^nu_r^2,\qquad
+ m_n:=\frac{\kappa_0m_0+\sum_{r=1}^nu_rv_r}{\kappa_n}
+\]
+と定める。
+\end{frame}
+
+\begin{frame}{一括更新の導出 (3)：平方完成}
+\small
+前頁で定義した $\kappa_n,m_n$ を代入し、$\phi$ に関する二次式を整理する。
+\begin{align*}
+ Q(\phi)&=\kappa_n(\phi^2-2m_n\phi+m_n^2)
+   +\sum_{r=1}^nv_r^2+\kappa_0m_0^2-\kappa_nm_n^2\\
+ &=\kappa_n(\phi-m_n)^2+\sum_{r=1}^nv_r^2+\kappa_0m_0^2-\kappa_nm_n^2.
+\end{align*}
+\end{frame}
+
+\begin{frame}{一括更新の導出 (4)：事後分布を同定する}
+\small
+さらに
+\[
+ \alpha_n:=\alpha_0+\frac n2,\quad
+ \beta_n:=\beta_0+\frac12\left(\sum_{r=1}^nv_r^2+\kappa_0m_0^2-\kappa_nm_n^2\right)
+\]
+と定義する。前頁の平方完成を代入すると、
+\begin{align*}
+ p(\phi,\sigma^2\mid D_{n+1})
+ &\propto
+ \underbrace{(\sigma^2)^{-1/2}\exp\left[-\frac{\kappa_n(\phi-m_n)^2}{2\sigma^2}\right]}_{\text{正規分布のカーネル}}\\
+ &\quad\times\underbrace{(\sigma^2)^{-\alpha_n-1}\exp\left(-\frac{\beta_n}{\sigma^2}\right)}_{\text{逆ガンマ分布のカーネル}}.
+\end{align*}
+$\beta_n\ge\beta_0>0$ は $Q(m_n)\ge0$ から従う。よって
+\[
+ \boxed{\phi\mid\sigma^2,D_{n+1}\sim\mathcal N(m_n,\sigma^2/\kappa_n),\quad
+ \sigma^2\mid D_{n+1}\sim\mathrm{IG}(\alpha_n,\beta_n).}
+\]
+\textbf{共役性：} 分布族を保ったまま、4つのハイパーパラメータだけが更新される。
+\end{frame}
+
+\begin{frame}{一括更新の結果とその解釈}
+\small
+\begin{block}{$n$ 遷移に対する更新式（切片なし AR(1)）}
+\begin{align*}
+ \kappa_n&=\kappa_0+\sum_{r=1}^n u_r^2,&
+ m_n&=\frac{\kappa_0m_0+\sum_{r=1}^nu_rv_r}{\kappa_n},\\
+ \alpha_n&=\alpha_0+\frac n2,&
+ \beta_n&=\beta_0+\frac12\left(\sum_{r=1}^nv_r^2+\kappa_0m_0^2-\kappa_nm_n^2\right).
+\end{align*}
+\end{block}
+$S_{uu}=\sum_r u_r^2>0$ とすれば、最小二乗推定量 $\widehat\phi_n=\sum_r u_rv_r/S_{uu}$ を用いて
+\[
+ m_n=\frac{\kappa_0}{\kappa_0+S_{uu}}m_0+
+ \frac{S_{uu}}{\kappa_0+S_{uu}}\widehat\phi_n.
+\]
+事前の中心とデータから推定した係数の重み付き平均。$\kappa_n$ はラグの二乗和に応じて増え、$\alpha_n$ は観測遷移数に応じて増える。
+\medskip
+\textbf{次の目標：} 全履歴を再計算せず、新しい1点だけで更新する。
+\end{frame}
+
+\begin{frame}{逐次更新の導出 (1)：$\alpha,\kappa,m$}
+\small
+ここから添字を遷移数ではなく観測時刻に戻す。$\boldsymbol\eta_{t-1}=(\alpha_{t-1},\beta_{t-1},m_{t-1},\kappa_{t-1})$ は $D_{t-1}$ で更新済みの状態。新しい組 $(y_{t-1},y_t)$ に対して一括式の $n=1$ を適用する。
+\[
+ \alpha_t=\alpha_{t-1}+\tfrac12,\qquad \kappa_t=\kappa_{t-1}+y_{t-1}^2.
+\]
+説明を簡潔にするため、この頁と次頁では $u=y_{t-1},\ v=y_t$ と置く。
+\begin{align*}
+ m_t&=\frac{\kappa_{t-1}m_{t-1}+uv}{\kappa_{t-1}+u^2}\\
+ &=\frac{(\kappa_{t-1}+u^2)m_{t-1}+uv-u^2m_{t-1}}{\kappa_{t-1}+u^2}\\
+ &=m_{t-1}+\frac{u}{\kappa_{t-1}+u^2}(v-m_{t-1}u).
+\end{align*}
+\[
+ \boxed{m_t=m_{t-1}+\frac{y_{t-1}}{\kappa_{t-1}+y_{t-1}^2}(y_t-m_{t-1}y_{t-1}).}
+\]
+\end{frame}
+
+\begin{frame}{逐次更新の導出 (2)：$\beta$}
+\small
+一括式の $n=1$ から、
+\[
+ 2(\beta_t-\beta_{t-1})=v^2+\kappa_{t-1}m_{t-1}^2-\kappa_tm_t^2.
+\]
+この頁のみ $k=\kappa_{t-1},\ m=m_{t-1}$ と略記すると、
+\begin{align*}
+ 2(\beta_t-\beta_{t-1})
+ &=v^2+km^2-\frac{(km+uv)^2}{k+u^2}\\
+ &=\frac{(v^2+km^2)(k+u^2)-(km+uv)^2}{k+u^2}\\
+ &=\frac{kv^2+u^2v^2+k^2m^2+km^2u^2
+ -(k^2m^2+2kmuv+u^2v^2)}{k+u^2}\\
+ &=\frac{k(v-mu)^2}{k+u^2}=\frac{(v-mu)^2}{1+u^2/k}.
+\end{align*}
+\[
+ \boxed{\beta_t=\beta_{t-1}+\frac{(y_t-m_{t-1}y_{t-1})^2}{2(1+y_{t-1}^2/\kappa_{t-1})}.}
+\]
+$u=0$ の場合も成立する。
+\end{frame}
+
+\begin{frame}{逐次更新式：予測誤差で表す}
+\small
+観測前の点予測候補 $\widehat y_{t\mid t-1}=m_{t-1}y_{t-1}$（次節で期待値として証明）、
+観測後の誤差 $e_t=y_t-\widehat y_{t\mid t-1}$ と、
+\[
+ g_t:=1+\frac{y_{t-1}^2}{\kappa_{t-1}},\qquad
+ k_t:=\frac{y_{t-1}}{\kappa_{t-1}+y_{t-1}^2}
+\]
+を定義する。
+\begin{block}{NIG の1点更新}
+\[
+ \boxed{\begin{aligned}
+ \alpha_t&=\alpha_{t-1}+\tfrac12,&\beta_t&=\beta_{t-1}+\frac{e_t^2}{2g_t},\\
+ m_t&=m_{t-1}+k_te_t,&\kappa_t&=\kappa_{t-1}+y_{t-1}^2.
+ \end{aligned}}
+\]
+\end{block}
+新しい誤差に応じて $m_t$ を修正し、二乗誤差を $g_t$ で調整して $\beta_t$ を更新する。$y_{t-1}=0$ なら $m,\kappa$ は不変（分散の更新は行う）。
+\end{frame}
+
+\section{AR(1) の事後予測分布}
+
+\begin{frame}{事後予測平均の導出}
+\small
+観測前に利用できるのは $D_{t-1}$ と $\boldsymbol\eta_{t-1}$ のみ。
+\[
+ \phi\mid\sigma^2,D_{t-1}\sim\mathcal N(m_{t-1},\sigma^2/\kappa_{t-1}),\qquad
+ \sigma^2\mid D_{t-1}\sim\mathrm{IG}(\alpha_{t-1},\beta_{t-1}).
+\]
+反復期待値の法則から、
+\begin{align*}
+ \mathbb E[\phi\mid D_{t-1}]
+ &=\mathbb E[\mathbb E[\phi\mid\sigma^2,D_{t-1}]\mid D_{t-1}]\\
+ &=\mathbb E[m_{t-1}\mid D_{t-1}]=m_{t-1}.
+\end{align*}
+同様に $\mathbb E[\varepsilon_t\mid D_{t-1}]=0$。$Y_{t-1}$ は観測済みなので、
+\begin{align*}
+ \mathbb E[Y_t\mid D_{t-1}]
+ &=\mathbb E[\phi Y_{t-1}+\varepsilon_t\mid D_{t-1}]\\
+ &=y_{t-1}\mathbb E[\phi\mid D_{t-1}]+0
+ =\boxed{m_{t-1}y_{t-1}=\widehat y_{t\mid t-1}}.
+\end{align*}
+条件付き二乗損失を最小化する点予測。次は点ではなく分布全体を求める。
+\end{frame}
+
+\begin{frame}{予測分布の導出 (1)：$\phi$ の積分消去}
+\small
+まず $\sigma^2$ を固定する。正規分布の線形変換により、
+\[
+ \phi Y_{t-1}\mid\sigma^2,D_{t-1}\sim
+ \mathcal N\left(m_{t-1}y_{t-1},\frac{\sigma^2y_{t-1}^2}{\kappa_{t-1}}\right).
+\]
+新しい攪乱項 $\varepsilon_t\mid\sigma^2,D_{t-1}\sim\mathcal N(0,\sigma^2)$ は、この条件下で $\phi$ と独立。正規分布の畳み込みを用いる。
+\begin{center}
+\begin{tikzpicture}[every node/.style={align=center,font=\small},b/.style={draw=structure.fg,rounded corners,fill=structure.fg!5,minimum height=8mm,text width=44mm}]
+\node[b] (a) at (0,0) {$\phi y_{t-1}$\\係数の推定不確実性};
+\node[b] (b) at (5.5,0) {$\varepsilon_t$\\新しい攪乱項};
+\node[b,text width=75mm] (c) at (2.75,-1.3) {$Y_t\mid\sigma^2,D_{t-1}\sim\mathcal N(\widehat y_{t\mid t-1},\sigma^2 g_t)$};
+\draw[->] (a)--(c); \draw[->] (b)--(c);
+\end{tikzpicture}
+\end{center}
+\[
+ \sigma^2 g_t=\underbrace{\sigma^2}_{\text{攪乱項}}+
+ \underbrace{\sigma^2y_{t-1}^2/\kappa_{t-1}}_{\text{AR係数の不確実性}}.
+\]
+\end{frame}
+
+\begin{frame}{予測分布の導出 (2)：$\sigma^2$ の積分消去}
+\small
+$v=\sigma^2$ と置き、未知分散について周辺化する。
+\begin{align*}
+ p(y_t\mid D_{t-1})&=\int_0^\infty p(y_t\mid v,D_{t-1})p(v\mid D_{t-1})\,dv\\
+ &=\int_0^\infty\frac{\exp[-e_t^2/(2vg_t)]}{\sqrt{2\pi vg_t}}
+ \frac{\beta_{t-1}^{\alpha_{t-1}}}{\Gamma(\alpha_{t-1})}
+ v^{-\alpha_{t-1}-1}e^{-\beta_{t-1}/v}\,dv\\
+ &=\frac{\beta_{t-1}^{\alpha_{t-1}}}{\Gamma(\alpha_{t-1})\sqrt{2\pi g_t}}
+ \int_0^\infty v^{-\alpha_{t-1}-3/2}
+ \exp\left[-\frac{\beta_{t-1}+e_t^2/(2g_t)}{v}\right]dv.
+\end{align*}
+$A=\alpha_{t-1}+\tfrac12$, $B=\beta_{t-1}+e_t^2/(2g_t)>0$ とおく。積分は
+\begin{align*}
+ \int_0^\infty v^{-A-1}e^{-B/v}dv
+ &=\int_\infty^0 (B/z)^{-A-1} e^{-z}(-B/z^2)dz\\
+ &=B^{-A}\int_0^\infty z^{A-1}e^{-z}dz=B^{-A}\Gamma(A),
+\end{align*}
+ただし $z=B/v$ と置換した。
+\end{frame}
+
+\begin{frame}{予測分布の導出 (3)：Student の $t$ 分布}
+\small
+前頁の積分結果を代入し、$B=\beta_{t-1}(1+e_t^2/(2\beta_{t-1}g_t))$ を用いると
+\begin{align*}
+ p(y_t\mid D_{t-1})&=\frac{\beta_{t-1}^{\alpha_{t-1}}\Gamma(A)}
+ {\Gamma(\alpha_{t-1})\sqrt{2\pi g_t}\,B^A}\\
+ &=\frac{\Gamma(\alpha_{t-1}+1/2)}{\Gamma(\alpha_{t-1})\sqrt{2\pi\beta_{t-1}g_t}}
+ \left(1+\frac{e_t^2}{2\beta_{t-1}g_t}\right)^{-(\alpha_{t-1}+1/2)}.
+\end{align*}
+自由度 $\nu$、位置 $a$、尺度 $s$ の $t$ 密度
+\[
+ f(x)=\frac{\Gamma((\nu+1)/2)}{\Gamma(\nu/2)\sqrt{\nu\pi}\,s}
+ \left(1+\frac{(x-a)^2}{\nu s^2}\right)^{-(\nu+1)/2}
+\]
+と比較する。$\nu=2\alpha_{t-1}$、$a=\widehat y_{t\mid t-1}$、$s^2=\beta_{t-1}g_t/\alpha_{t-1}$ を代入すれば一致する。
+\[
+ \boxed{Y_t\mid D_{t-1}\sim t_{2\alpha_{t-1}}\left(m_{t-1}y_{t-1},
+ \sqrt{\frac{\beta_{t-1}g_t}{\alpha_{t-1}}}\right).}
+\]
+\end{frame}
+
+\begin{frame}{予測分布の解釈}
+\small
+\begin{columns}[T,onlytextwidth]
+\column{.49\textwidth}
+\begin{tikzpicture}[x=0.65cm,y=3.8cm]
+\draw[->] (-4.5,0)--(4.7,0) node[right]{$y$};
+\draw[->] (-4.4,0)--(-4.4,0.8) node[above]{$p$};
+\draw[structure.fg,thick,smooth,domain=-4.4:4.4,samples=90] plot (\x,{0.65*(1+((\x-0.7)/0.58)^2/7)^(-4)});
+\draw[orange!85!black,thick,smooth,domain=-4.4:4.4,samples=90] plot (\x,{0.36*(1+((\x-0.7)/1.05)^2/7)^(-4)});
+\draw[dashed] (.7,0)--(.7,.68);
+\node[below] at (.7,0) {$\widehat y_{t\mid t-1}$};
+\node[font=\scriptsize,structure.fg] at (-2.5,.65) {小さい尺度};
+\node[font=\scriptsize,orange!85!black] at (-2.4,.38) {大きい尺度};
+\end{tikzpicture}
+\footnotesize 同じ位置・自由度で尺度が異なる $t$ 密度の概念図。
+\column{.49\textwidth}
+\begin{align*}
+ \nu_t&=2\alpha_{t-1},\\
+ a_t&=m_{t-1}y_{t-1},\\
+ s_t^2&=\frac{\beta_{t-1}}{\alpha_{t-1}}g_t.
+\end{align*}
+\begin{itemize}
+ \item 位置：AR の点予測。
+ \item 尺度：攪乱項と係数の不確実性。
+ \item 自由度：学習に使った遷移数に応じて増加。
+\end{itemize}
+\end{columns}
+\medskip
+尺度は標準偏差ではない。$\alpha_{t-1}>1$ のとき
+\[
+ \mathrm{Var}(Y_t\mid D_{t-1})=\frac{\beta_{t-1}}{\alpha_{t-1}-1}g_t.
+\]
+\end{frame}
+
+\section{Bayes Factor による仮説比較}
+
+\begin{frame}{正常期間・障害期間の仮説}
+\small
+障害境界 $t_F=T_N+1$ を既知とする。以下 $D_N=(y_1^{(N)},\ldots,y_{T_N}^{(N)})$、$D_{A,h}=(y_1^{(A)},\ldots,y_h^{(A)})$、$D_{A,0}=\varnothing$。
+\begin{columns}[T,onlytextwidth]
+\column{.48\textwidth}
+\begin{block}{$H_0$：共通パラメータ}
+\centering $(\phi,\sigma^2)$\\[1mm]
+\begin{tikzpicture}[every node/.style={font=\small}]
+\node[draw,rounded corners] (a) at (0,0) {共通の AR};
+\node[fill=blue!10] (b) at (-1.3,-1) {正常};
+\node[fill=red!10] (c) at (1.3,-1) {障害};
+\draw[->] (a)--(b);\draw[->] (a)--(c);
+\end{tikzpicture}\\
+同じ未知パラメータを全期間で共有。
+\end{block}
+\column{.48\textwidth}
+\begin{block}{$H_1$：別々のパラメータ}
+\centering $(\phi_N,\sigma_N^2),\ (\phi_A,\sigma_A^2)$\\[1mm]
+\begin{tikzpicture}[every node/.style={font=\small}]
+\node[draw,rounded corners] (a) at (-1.3,0) {正常の AR};
+\node[draw,rounded corners] (b) at (1.3,0) {障害の AR};
+\node[fill=blue!10] (c) at (-1.3,-1) {正常};
+\node[fill=red!10] (d) at (1.3,-1) {障害};
+\draw[->] (a)--(c);\draw[->] (b)--(d);
+\end{tikzpicture}\\
+各組に独立・同一の NIG 事前分布。
+\end{block}
+\end{columns}
+\medskip
+$H_1$ は生成パラメータが異なることを許すモデル（差を強制する制約は課さない）。正常・障害ともに有限期間の条件付き AR として扱う。
+\end{frame}
+
+\begin{frame}{正常期間の学習と障害期間の初期化}
+\small
+初期 NIG 状態を $\boldsymbol\eta_{\mathrm{prior}}$ と呼ぶ。正常期間の $T_N-1$ 遷移に一括更新式を適用し、$\boldsymbol\eta_N=(\alpha_N,\beta_N,m_N,\kappa_N)$ を得る。
+\[
+ \kappa_N=\kappa_{\rm prior}+\sum_{t=2}^{T_N}(y_{t-1}^{(N)})^2,\quad
+ m_N=\frac{\kappa_{\rm prior}m_{\rm prior}+\sum_{t=2}^{T_N}y_{t-1}^{(N)}y_t^{(N)}}{\kappa_N}.
+\]
+\[
+ \alpha_N=\alpha_{\rm prior}+\frac{T_N-1}{2},\quad
+ \beta_N=\beta_{\rm prior}+\frac12\left[\sum_{t=2}^{T_N}(y_t^{(N)})^2+\kappa_{\rm prior}m_{\rm prior}^2-\kappa_Nm_N^2\right].
+\]
+以後 $j\in\{0,1\}$ を仮説添字、$h$ を障害期間の局所時刻とする。
+\[
+ \boldsymbol\eta_{j,h}=(\alpha_{j,h},\beta_{j,h},m_{j,h},\kappa_{j,h}),\qquad
+ \boxed{\boldsymbol\eta_{0,0}=\boldsymbol\eta_N,\quad
+ \boldsymbol\eta_{1,0}=\boldsymbol\eta_{\rm prior}.}
+\]
+$H_0$ は正常時の学習を引き継ぎ、$H_1$ の障害側は独立の事前分布から開始する。
+\end{frame}
+
+\begin{frame}{なぜ2つの初期分布は異なるのか}
+\small
+$\vartheta=(\phi,\sigma^2)$ とし、$\vartheta_A$ は $H_1$ の障害側パラメータとする。$H_0$ では正常・障害が共通なので、
+\[
+ p(\vartheta\mid D_N,H_0)=\mathrm{NIG}(\boldsymbol\eta_N)\quad\text{（分布の略記）}.
+\]
+$H_1$ の独立事前分布 $p(\vartheta_N,\vartheta_A\mid H_1)=p(\vartheta_N)p(\vartheta_A)$ から、
+\begin{align*}
+ p(\vartheta_A\mid D_N,H_1)
+ &=\frac{\int p(D_N\mid\vartheta_N)p(\vartheta_N)p(\vartheta_A)\,d\vartheta_N}
+ {\int p(D_N\mid\vartheta_N)p(\vartheta_N)\,d\vartheta_N}\\
+ &=p(\vartheta_A)=\mathrm{NIG}(\boldsymbol\eta_{\rm prior})\quad\text{（略記）}.
+\end{align*}
+\footnotesize 上式の $p(D_N\mid\cdot)$ は初期値を所与とした尤度。
+\normalsize
+\begin{alertblock}{重要}
+\small 同じ初期状態・同じ尤度・同じデータ・同じ更新則で両仮説を開始すると、事後分布も予測密度も常に一致し、Bayes Factor は常に1になる。
+\end{alertblock}
+\end{frame}
+
+\begin{frame}{障害期間の1期先予測}
+\small
+$\mathcal D_{h-1}:=(D_N,D_{A,h-1})$ を障害期間の $h-1$ 点までの情報とする。
+実測ラグを $a_h$ と定義する：
+\[
+ a_h=\begin{cases}y_{T_N}^{(N)}&h=1,\\y_{h-1}^{(A)}&h\ge2.\end{cases}
+\]
+\begin{center}
+\begin{tikzpicture}[every node/.style={font=\small}, b/.style={draw,rounded corners,minimum width=24mm,minimum height=8mm}]
+\node[b,fill=blue!10] (n) at (0,0) {$y_{T_N}^{(N)}$};
+\node[b,fill=red!10] (a) at (3,0) {$y_1^{(A)}$};
+\node[b,fill=red!10] (b) at (6,0) {$y_2^{(A)}$};
+\node at (8.7,0) {$\cdots$};
+\draw[->,thick] (n)--node[above]{$h=1$}(a);\draw[->,thick] (a)--node[above]{$h=2$}(b);
+\end{tikzpicture}
+\end{center}
+両仮説 $j=0,1$ について、更新前の状態 $\boldsymbol\eta_{j,h-1}$ から
+\[
+ \widehat y_{j,h}=m_{j,h-1}a_h,\qquad g_{j,h}=1+\frac{a_h^2}{\kappa_{j,h-1}},
+\]
+\[
+ Y_h^{(A)}\mid\mathcal D_{h-1},H_j\sim t_{2\alpha_{j,h-1}}\left(
+ \widehat y_{j,h},\sqrt{\frac{\beta_{j,h-1}g_{j,h}}{\alpha_{j,h-1}}}\right).
+\]
+\end{frame}
+
+\begin{frame}{予測密度：同じ観測値に対する2つの評価}
+\small
+$y_h^{(A)}$ を観測したら、誤差 $e_{j,h}=y_h^{(A)}-\widehat y_{j,h}$ を求める。
+予測密度を $p_{j,h}(y)=p(y\mid\mathcal D_{h-1},H_j)$ と定義する。
+\begin{columns}[T,onlytextwidth]
+\column{.49\textwidth}
+\begin{tikzpicture}[x=.64cm,y=5cm]
+\draw[->] (-4.4,0)--(4.5,0) node[right]{$y$};\draw[->] (-4.3,0)--(-4.3,.65) node[above]{$p$};
+\draw[structure.fg,thick,smooth,domain=-4.3:4.3,samples=100] plot (\x,{.50*(1+((\x+1.2)/.75)^2/7)^(-4)});
+\draw[orange!85!black,thick,smooth,domain=-4.3:4.3,samples=100] plot (\x,{.36*(1+((\x-1.1)/1.05)^2/5)^(-3)});
+\draw[dashed] (1.6,0)--(1.6,.57);\node[below] at (1.6,0) {$y_h^{(A)}$};
+\fill[structure.fg] (1.6,{.50*(1+((1.6+1.2)/.75)^2/7)^(-4)}) circle[radius=.045];
+\fill[orange!85!black] (1.6,{.36*(1+((1.6-1.1)/1.05)^2/5)^(-3)}) circle[radius=.045];
+\node[structure.fg] at (-1.7,.57) {$H_0$};\node[orange!85!black] at (1.2,.43) {$H_1$};
+\end{tikzpicture}
+\footnotesize 予測密度の比較の概念図（実験値ではない）。
+\column{.49\textwidth}
+同じ観測値でも、分布の中心・幅・裾の厚さによって密度は変わる。
+\medskip
+\textbf{比較するのは誤差の絶対値ではなく、予測密度。}
+\end{columns}
+\[
+ p_{j,h}(y_h^{(A)})=\frac{\Gamma(\alpha_{j,h-1}+1/2)}{\Gamma(\alpha_{j,h-1})\sqrt{2\pi\beta_{j,h-1}g_{j,h}}}
+ \left(1+\frac{e_{j,h}^2}{2\beta_{j,h-1}g_{j,h}}\right)^{-(\alpha_{j,h-1}+1/2)}.
+\]
+\end{frame}
+
+\begin{frame}{逐次 Bayes Factor の導出}
+\small
+$\mathrm{BF}_h$ を、障害期間の最初の $h$ 点についての条件付き周辺尤度比と定義する。
+\[
+ \mathrm{BF}_h:=\frac{p(D_{A,h}\mid D_N,H_1)}{p(D_{A,h}\mid D_N,H_0)},\qquad \mathrm{BF}_0=1.
+\]
+連鎖律より、各仮説 $H_j$ について
+\[
+ p(D_{A,h}\mid D_N,H_j)=p(D_{A,h-1}\mid D_N,H_j)\,p_{j,h}(y_h^{(A)}).
+\]
+ゆえに
+\begin{align*}
+ \mathrm{BF}_h&=\frac{p(D_{A,h-1}\mid D_N,H_1)}{p(D_{A,h-1}\mid D_N,H_0)}
+                 \frac{p_{1,h}(y_h^{(A)})}{p_{0,h}(y_h^{(A)})}\\
+ &=\boxed{\mathrm{BF}_{h-1}\frac{p_{1,h}(y_h^{(A)})}{p_{0,h}(y_h^{(A)})}}.
+\end{align*}
+\[
+ \boxed{E_h:=\log\mathrm{BF}_h=E_{h-1}+\ell_h,\qquad
+ \ell_h:=\log p_{1,h}(y_h^{(A)})-\log p_{0,h}(y_h^{(A)}),\quad E_0=0.}
+\]
+\end{frame}
+
+\begin{frame}{対数 Bayes Factor の解釈}
+\small
+\[
+ E_h=\sum_{r=1}^h\ell_r=\log\frac{p(D_{A,h}\mid D_N,H_1)}{p(D_{A,h}\mid D_N,H_0)}.
+\]
+\begin{center}
+\begin{tabular}{ccc}
+\toprule
+増分 $\ell_h$ & 予測密度の大小 & 新しい観測の証拠\\ \midrule
+$>0$ & $p_{1,h}>p_{0,h}$ & $H_1$ を支持\\
+$=0$ & $p_{1,h}=p_{0,h}$ & 証拠の増減なし\\
+$<0$ & $p_{1,h}<p_{0,h}$ & $H_0$ を支持\\ \bottomrule
+\end{tabular}
+\end{center}
+$E_h$ は過去の証拠を蓄積した量。増分が負になることもあり、単調増加ではない。
+\medskip
+仮説に事前確率を割り当てるなら、Bayes の定理から
+\[
+ \frac{P(H_1\mid\mathcal D_h)}{P(H_0\mid\mathcal D_h)}
+ =\mathrm{BF}_h\frac{P(H_1\mid D_N)}{P(H_0\mid D_N)}.
+\]
+AMBER は事前オッズとは区別して、$E_h$ を証拠スコアとして用いる。
+\end{frame}
+
+\begin{frame}{観測後：両仮説の AR 事後分布を更新}
+\small
+$\boldsymbol\eta_{j,h-1}$ から求めた $e_{j,h},g_{j,h}$ を用いて、
+\[
+ k_{j,h}=\frac{a_h}{\kappa_{j,h-1}+a_h^2}
+\]
+とおく。第2節の逐次更新式を障害期間へ適用する。
+\begin{block}{$j=0,1$ のそれぞれに適用}
+\[
+ \boxed{\begin{aligned}
+ \alpha_{j,h}&=\alpha_{j,h-1}+\tfrac12,&
+ \beta_{j,h}&=\beta_{j,h-1}+\frac{e_{j,h}^2}{2g_{j,h}},\\
+ m_{j,h}&=m_{j,h-1}+k_{j,h}e_{j,h},&
+ \kappa_{j,h}&=\kappa_{j,h-1}+a_h^2.
+ \end{aligned}}
+\]
+\end{block}
+次の時刻では $a_{h+1}=y_h^{(A)}$、$\widehat y_{j,h+1}=m_{j,h}y_h^{(A)}$。
+\medskip
+$H_0$ も観測後に更新する。共通の固定未知パラメータについて知識を更新するのであり、真のパラメータが時刻ごとに変動するという意味ではない。
+\end{frame}
+
+\section{統計学的な統合}
+
+\begin{frame}{核心：同じ尤度から2種類のベイズ推論}
+\small
+仮説 $H_j$ の障害期間パラメータを $\vartheta=(\phi,\sigma^2)$ と略記し、今回の AR 尤度を $L_{j,h}(\vartheta)=p(y_h^{(A)}\mid a_h,\vartheta,H_j)$ とする。
+\[
+ q_{j,h}(\vartheta):=L_{j,h}(\vartheta)\,p(\vartheta\mid\mathcal D_{h-1},H_j).
+\]
+\begin{center}
+\begin{tikzpicture}[every node/.style={font=\small,align=center},b/.style={draw=structure.fg,rounded corners,fill=structure.fg!5,text width=45mm,minimum height=8mm}]
+\node[b,text width=74mm] (q) at (0,0) {尤度 $\times$ 更新前の事後密度\\$q_{j,h}(\vartheta)$};
+\node[b] (c) at (0,-1.25) {積分：$C_{j,h}=\int q_{j,h}\,d\vartheta$};
+\node[b] (p) at (-3.3,-2.6) {正規化：$q_{j,h}/C_{j,h}$\\新しい AR 事後分布};
+\node[b] (bf) at (3.3,-2.6) {比較：$C_{1,h}/C_{0,h}$\\Bayes Factor の増分};
+\draw[->,thick] (q)--(c);\draw[->,thick] (c)--(p);\draw[->,thick] (c)--(bf);
+\end{tikzpicture}
+\end{center}
+\textbf{AR パラメータ推論の正規化定数が、仮説比較に必要な予測密度になる。}
+\end{frame}
+
+\begin{frame}{正規化定数と予測密度の一致：証明}
+\small
+Bayes の定理から、
+\[
+ p(\vartheta\mid\mathcal D_h,H_j)=\frac{L_{j,h}(\vartheta)p(\vartheta\mid\mathcal D_{h-1},H_j)}
+ {p(y_h^{(A)}\mid\mathcal D_{h-1},H_j)}.
+\]
+事後密度の積分は1でなければならないので、
+\begin{align*}
+ 1&=\int p(\vartheta\mid\mathcal D_h,H_j)\,d\vartheta\\
+ &=\frac{\int L_{j,h}(\vartheta)p(\vartheta\mid\mathcal D_{h-1},H_j)\,d\vartheta}
+ {p(y_h^{(A)}\mid\mathcal D_{h-1},H_j)}.
+\end{align*}
+したがって、
+\[
+ \boxed{C_{j,h}=\int L_{j,h}(\vartheta)p(\vartheta\mid\mathcal D_{h-1},H_j)\,d\vartheta
+ =p_{j,h}(y_h^{(A)})}.
+\]
+\[
+ \underbrace{p(\vartheta\mid\mathcal D_h,H_j)=q_{j,h}(\vartheta)/C_{j,h}}_{\text{パラメータ推論}},\qquad
+ \underbrace{E_h=E_{h-1}+\log C_{1,h}-\log C_{0,h}}_{\text{仮説比較}}.
+\]
+\end{frame}
+
+\begin{frame}{更新前後の NIG 状態から予測密度を求める}
+\small
+仮説添字 $j$ と障害時刻 $h$ を一時的に省略し、時刻 $t-1,t$ で表記する。更新式から
+\[
+ \alpha_t=\alpha_{t-1}+\tfrac12,\quad g_t=\frac{\kappa_t}{\kappa_{t-1}},\quad
+ 1+\frac{e_t^2}{2\beta_{t-1}g_t}=\frac{\beta_t}{\beta_{t-1}}.
+\]
+$t$ 予測密度にこれらを代入すると、
+\begin{align*}
+ p(y_t\mid D_{t-1})
+ &=\frac{\Gamma(\alpha_t)}{\Gamma(\alpha_{t-1})\sqrt{2\pi\beta_{t-1}\kappa_t/\kappa_{t-1}}}
+ \left(\frac{\beta_t}{\beta_{t-1}}\right)^{-\alpha_t}\\
+ &=\frac{1}{\sqrt{2\pi}}\sqrt{\frac{\kappa_{t-1}}{\kappa_t}}
+ \frac{\Gamma(\alpha_t)}{\Gamma(\alpha_{t-1})}
+ \frac{\beta_{t-1}^{\alpha_t-1/2}}{\beta_t^{\alpha_t}}\\
+ &=\boxed{\frac{1}{\sqrt{2\pi}}\sqrt{\frac{\kappa_{t-1}}{\kappa_t}}
+ \frac{\Gamma(\alpha_t)}{\Gamma(\alpha_{t-1})}
+ \frac{\beta_{t-1}^{\alpha_{t-1}}}{\beta_t^{\alpha_t}}}.
+\end{align*}
+更新後の密度で同じ観測値を再評価しているのではない。更新前後の正規化因子の比による、正しい観測前予測密度の別表現である。
+\end{frame}
+
+\begin{frame}{1観測ごとの処理全体（AR(1)）}
+\small
+\begin{center}
+\begin{tikzpicture}[every node/.style={font=\small,align=center},b/.style={draw=structure.fg,rounded corners,fill=structure.fg!5,text width=48mm,minimum height=9mm}]
+\node[b] (start) at (0,0) {更新前の2つの状態\\$\boldsymbol\eta_{0,h-1},\boldsymbol\eta_{1,h-1}$};
+\node[b] (pred) at (0,-1.2) {ARによる予測分布\\$p_{0,h}(y),p_{1,h}(y)$};
+\node[b] (obs) at (0,-2.4) {実測 $y_h^{(A)}$ を取得\\予測密度・予測誤差を計算};
+\node[b] (ev) at (-3.15,-3.75) {証拠更新\\$E_h=E_{h-1}+\ell_h$};
+\node[b] (par) at (3.15,-3.75) {事後分布更新\\$\boldsymbol\eta_{0,h},\boldsymbol\eta_{1,h}$};
+\node[b] (rank) at (-3.15,-4.95) {サービスランキングへ};
+\draw[->,thick] (start)--(pred);\draw[->,thick] (pred)--(obs);\draw[->,thick] (obs)--(ev);\draw[->,thick] (obs)--(par);\draw[->,thick] (ev)--(rank);
+\draw[->,thick,structure.fg] (par.east)--++(.4,0)|- (start.east) node[pos=.26,right,font=\scriptsize] {$h+1$};
+\end{tikzpicture}
+\end{center}
+\textbf{BF の数値が AR 係数を直接更新するわけではない。} 共通の尤度によって証拠とパラメータを更新し、事後分布が次の予測と証拠評価に使われる。
+\end{frame}
+
+\section{AR(P) への一般化}
+
+\begin{frame}{AR($P$)：回帰係数をベクトルに拡張}
+\small
+実際の一般形では切片 $c_0$ を含める。$P\ge1$ を AR 次数、$d=P+1$ を回帰係数の次元とする。
+\[
+ Y_t=c_0+\sum_{p=1}^P\phi_pY_{t-p}+\varepsilon_t,
+ \qquad\varepsilon_t\mid\boldsymbol\theta,\sigma^2\overset{\mathrm{i.i.d.}}{\sim}\mathcal N(0,\sigma^2).
+\]
+\[
+ \boldsymbol\theta=(c_0,\phi_1,\ldots,\phi_P)^\top,\qquad
+ \boldsymbol u_t=(1,y_{t-1},\ldots,y_{t-P})^\top\in\mathbb R^d.
+\]
+\[
+ Y_t\mid D_{t-1},\boldsymbol\theta,\sigma^2\sim\mathcal N(\boldsymbol u_t^\top\boldsymbol\theta,\sigma^2).
+\]
+\begin{block}{多変量 NIG}
+\[
+ \boldsymbol\theta\mid\sigma^2\sim\mathcal N_d(\boldsymbol m,\sigma^2V),\qquad
+ \sigma^2\sim\mathrm{IG}(\alpha,\beta).
+\]
+\end{block}
+状態は $\boldsymbol\eta=(\alpha,\beta,\boldsymbol m,V)$。$V\in\mathbb R^{d\times d}$ は対称正定値、$\boldsymbol m\in\mathbb R^d$。切片なし AR(1) の $1/\kappa$ に相当するものが $V$。次元はメトリクス数ではない。
+\end{frame}
+
+\begin{frame}{AR($P$)：正常期間の一括更新}
+\small
+$T_N>P$ と仮定し、最初の $P$ 点を所与とする。$n=T_N-P$ 遷移に対して、
+\[
+ U=\begin{pmatrix}1&y_P^{(N)}&\cdots&y_1^{(N)}\\\vdots&\vdots&&\vdots\\1&y_{T_N-1}^{(N)}&\cdots&y_{T_N-P}^{(N)}\end{pmatrix}
+ \in\mathbb R^{n\times d},\quad
+ \boldsymbol v=(y_{P+1}^{(N)},\ldots,y_{T_N}^{(N)})^\top\in\mathbb R^n.
+\]
+初期状態 $\boldsymbol\eta_{\rm prior}=(\alpha_0,\beta_0,\boldsymbol m_0,V_0)$ から、
+\begin{block}{正常期間の事後状態 $\boldsymbol\eta_N=(\alpha_N,\beta_N,\boldsymbol m_N,V_N)$}
+\begin{align*}
+ V_N^{-1}&=V_0^{-1}+U^\top U,&\boldsymbol m_N&=V_N(V_0^{-1}\boldsymbol m_0+U^\top\boldsymbol v),\\
+ \alpha_N&=\alpha_0+\tfrac n2,&
+ \beta_N&=\beta_0+\tfrac12(\boldsymbol v^\top\boldsymbol v+\boldsymbol m_0^\top V_0^{-1}\boldsymbol m_0
+ -\boldsymbol m_N^\top V_N^{-1}\boldsymbol m_N).
+\end{align*}
+\end{block}
+スカラーの平方完成を行列の二次形式に拡張した結果（証明略）。
+\end{frame}
+
+\begin{frame}{AR($P$)：事後予測分布と逐次更新}
+\small
+障害期間 $h$ の実測ラグを $\widetilde y_q=y_{T_N+q}^{(N)}$ ($1-P\le q\le0$)、$\widetilde y_q=y_q^{(A)}$ ($q\ge1$) とし、$\boldsymbol u_h^{(A)}=(1,\widetilde y_{h-1},\ldots,\widetilde y_{h-P})^\top$ とする。この頁では $\boldsymbol u=\boldsymbol u_h^{(A)}$ と略記。
+\[
+ \widehat y_{j,h}=\boldsymbol u^\top\boldsymbol m_{j,h-1},\quad
+ g_{j,h}=1+\boldsymbol u^\top V_{j,h-1}\boldsymbol u,\quad
+ \boldsymbol k_{j,h}=\frac{V_{j,h-1}\boldsymbol u}{g_{j,h}}.
+\]
+\[
+ Y_h^{(A)}\mid\mathcal D_{h-1},H_j\sim t_{2\alpha_{j,h-1}}\left(\widehat y_{j,h},\sqrt{\frac{\beta_{j,h-1}g_{j,h}}{\alpha_{j,h-1}}}\right).
+\]
+観測後 $e_{j,h}=y_h^{(A)}-\widehat y_{j,h}$ として、
+\begin{align*}
+ \alpha_{j,h}&=\alpha_{j,h-1}+\tfrac12,& \beta_{j,h}&=\beta_{j,h-1}+\frac{e_{j,h}^2}{2g_{j,h}},\\
+ \boldsymbol m_{j,h}&=\boldsymbol m_{j,h-1}+\boldsymbol k_{j,h}e_{j,h},&
+ V_{j,h}&=V_{j,h-1}-\boldsymbol k_{j,h}\boldsymbol u^\top V_{j,h-1}.
+\end{align*}
+$V_{j,h}^{-1}=V_{j,h-1}^{-1}+\boldsymbol u\boldsymbol u^\top$ と等価（Sherman--Morrison の公式）。仮説ごとの1遷移あたりの計算量は $O(d^2)$、保持する状態も $O(d^2)$。
+\end{frame}
+
+\begin{frame}{AR($P$)：仮説比較の仕組みは変わらない}
+\small
+$H_0$ は共通の $(\boldsymbol\theta,\sigma^2)$、$H_1$ は正常・障害で独立事前分布を持つ別々のパラメータ組。
+\[
+ \boldsymbol\eta_{0,0}=\boldsymbol\eta_N,\quad\boldsymbol\eta_{1,0}=\boldsymbol\eta_{\rm prior},\qquad E_0=0.
+\]
+各時刻で2つの $t$ 予測密度 $p_{j,h}(y_h^{(A)})$ を評価し、
+\[
+ \boxed{E_h=E_{h-1}+\log p_{1,h}(y_h^{(A)})-\log p_{0,h}(y_h^{(A)})}.
+\]
+さらに両仮説の NIG 状態を更新する。AR(1) と同じ正規化定数の考え方から、
+\[
+ p_{j,h}(y_h^{(A)})=(2\pi)^{-1/2}
+ \sqrt{\frac{|V_{j,h}|}{|V_{j,h-1}|}}
+ \frac{\Gamma(\alpha_{j,h})}{\Gamma(\alpha_{j,h-1})}
+ \frac{\beta_{j,h-1}^{\alpha_{j,h-1}}}{\beta_{j,h}^{\alpha_{j,h}}}.
+\]
+$|V|$ は行列式。証明は省略する。AR 次数を拡張しても、同一の確率モデルに基づく予測・証拠評価・事後更新が閉形式で可能。
+\end{frame}
+
+\section{RCA 出力への接続}
+
+\begin{frame}{メトリクスからサービスのランキングへ}
+\small
+メトリクス添字 $i$ を復活させる。各メトリクスを個別に処理し、
+\[
+ E_{i,h}=\log\mathrm{BF}_{i,h},\qquad E_i:=E_{i,T_A}.
+\]
+各サービス $s$ について $\mathcal M_s$ に属するスコアを降順に並べる：
+\[
+ E_{s,(1),h}\ge E_{s,(2),h}\ge\cdots\ge E_{s,(|\mathcal M_s|),h}.
+\]
+$K_s=\min(3,|\mathcal M_s|)$、各サービスに1個以上のメトリクスがあるとし、
+\[
+ R_{s,h}=\frac1{K_s}\sum_{k=1}^{K_s}E_{s,(k),h},\qquad R_s:=R_{s,T_A}.
+\]
+$R_{s,h}$ の降順にサービスを並べた順列を $\pi_h=(\pi_{1,h},\ldots,\pi_{S,h})$ とする。最終出力は $\pi=\pi_{T_A}$（同点時の規則は別途固定）。
+\begin{block}{逐次 RCA}
+観測値が1点到着するたびに、各メトリクスの証拠スコアとサービス順位を更新できる。
+\end{block}
+\end{frame}
+
+\begin{frame}{理論の適用範囲とまとめ}
+\small
+\begin{block}{AMBER の理論の核心}
+Gaussian AR の尤度と NIG 事前分布から、AR の事後予測分布・パラメータ更新・逐次 Bayes Factor を統一的に導出する。
+\end{block}
+\begin{itemize}
+ \item 障害発生境界は既知。正常時の標準化係数は固定した条件付き・プラグイン型の分析。
+ \item 無制約の NIG は AR の定常領域外にも確率を割り当てる。初期 $P$ 点を所与とした有限期間の条件付きモデルであり、定常性は保証しない。境界後の周辺分布も一般には直ちに定常にならない。
+ \item $H_0$ も実測値から更新する。固定した正常時予測からの逸脱ではなく、共通パラメータと別パラメータの説明力を比較する。
+ \item $E_{i,h}$ は生成モデルの変化に関する証拠。根本原因の確率ではなく、因果的な根本原因を保証する量でもない。
+\end{itemize}
+\medskip
+\centering{\bfseries 予測密度（パラメータ推論の正規化定数）を比較し、\par 観測ごとに根本原因候補を順位付けする。\par}
+\end{frame}
+
+
+\end{document}

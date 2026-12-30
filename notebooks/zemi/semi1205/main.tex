@@ -1,0 +1,317 @@
+% !TeX encoding = UTF-8
+
+\documentclass[dvipdfmx, 11pt, aspectratio=169, notheorems]{beamer} 
+
+% --- Beamer用日本語設定 ---
+\usepackage{bxdpx-beamer}
+\usepackage{pxjahyper}
+%\usepackage{minijs}
+\renewcommand{\kanjifamilydefault}{\gtdefault}
+
+% --- デザイン設定 ---
+\usetheme{Madrid}
+\usecolortheme{default}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{itemize items}[circle]
+\usefonttheme[onlymath]{serif}
+\linespread{1.2}
+
+% --- 図表のキャプション設定 ---
+\setbeamertemplate{caption}[numbered] % 図表番号を表示する（デフォルトは非表示）
+\renewcommand{\figurename}{図}
+\renewcommand{\tablename}{表}
+
+% --- パッケージ読み込み ---
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{color}
+\usepackage{mathtools, amssymb, bm, amsmath}
+\usepackage{newtxtext, newtxmath}
+\usepackage{setspace} 
+\usepackage{cleveref}
+\usepackage{tikz}
+
+\usetikzlibrary{bayesnet}
+\usetikzlibrary{arrows.meta}
+
+% \crefの日本語化設定
+\crefname{equation}{式}{式}
+\crefname{figure}{図}{図}
+\crefname{table}{表}{表}
+\crefname{section}{節}{節}
+\newcommand{\crefrangeconjunction}{--}
+
+% --- 数式コマンドの定義 ---
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\pb}{\mathbb{P}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\var}{\operatorname{Var}}
+\newcommand{\cov}{\operatorname{Cov}}
+\newcommand{\corr}{\operatorname{Corr}}
+\newcommand{\ind}{\mathbf{1}} 
+\newcommand{\pto}{\xrightarrow{\ \ p\ \ }}
+\newcommand{\dto}{\xrightarrow{\ \ d\ \ }}
+\newcommand{\asto}{\xrightarrow{\ \ a.s.\ \ }}
+\newcommand{\iid}{\stackrel{\mathrm{i.i.d.}}{\sim}}
+\newcommand{\Nd}{\mathcal{N}}
+\newcommand{\pdif}[2]{\frac{\partial #1}{\partial #2}}
+\DeclareMathOperator*{\argmax}{arg\,max}
+\DeclareMathOperator*{\argmin}{arg\,min}
+
+% --- 定理環境の日本語化 ---
+\setbeamertemplate{theorems}[numbered]
+
+\newtheorem{theorem}{定理}
+\newtheorem{definition}{定義}
+\newtheorem{lemma}{補題}
+\newtheorem{proposition}{命題}
+\newtheorem{corollary}{系}
+\renewcommand{\proofname}{\textbf{証明}}
+
+% allowframebreaksによる連番（I, II...）を非表示にする設定
+\setbeamertemplate{frametitle continuation}{}
+
+% --- 表紙情報 ---
+\title[タイトル]{タイトル}
+\subtitle{サブタイトル}
+\author[氏名]{氏名}
+\institute[早稲田大学]{早稲田大学 基幹理工学研究科 数学応用数理専攻\\清水研究室}
+\date{\today}
+
+% --- 本文開始 ---
+\begin{document}
+
+% 1. タイトル
+\begin{frame}{逐次的AMBER}
+    
+\end{frame}
+
+\begin{frame}
+    \begin{align}
+        m(D\cup \{z\}) 
+        &= \int_{\Theta} p(D\cup \{z\}\mid\theta)p(\theta)d\theta \\
+        &= \int_{\Theta} p(D\mid\theta)p(z\mid\theta)p(\theta)d\theta \\ 
+        &= \int_{\Theta} p(D\mid\theta)p(\theta)p(z\mid\theta)d\theta \\ 
+        &= \int_{\Theta} p(\theta\mid D)m(D)p(z\mid\theta)d\theta \\ 
+        &= m(D)\int_{\Theta} p(z\mid\theta)p(\theta\mid D)d\theta \\
+        &= m(D)p(z\mid D)
+    \end{align}
+\end{frame}
+
+\begin{frame}
+    \begin{align}
+        m(D_{A,h}) &= m(D_{A,h-1})p(z^{(A)}_h\mid D_{A,h-1}) \\
+        m(D_N \cup D_{A,h}) &= m(D_N \cup D_{A,h-1})p(z^{(A)}_h\mid D_N \cup D_{A,h-1})
+    \end{align}
+    \begin{align}
+        BF_{h}
+        &= \frac{m(D_N)m(D_{A,h})}{m(D_N \cup D_{A,h})} \\
+        &= \frac{m(D_N)m(D_{A,h-1})p(z^{(A)}_h\mid D_{A,h-1})}{m(D_N \cup D_{A,h-1})p(z^{(A)}_h\mid D_N \cup D_{A,h-1})} \\
+        &= BF_{h-1}\frac{p(z^{(A)}_h\mid D_{A,h-1})}{p(z^{(A)}_h\mid D_N \cup D_{A,h-1})}
+    \end{align}
+\end{frame}
+
+\begin{frame}
+   たとえば、3つの観測値$z_1, z_2, z_3$が順に得られたとする。最初は観測データがないため、
+   \begin{align}
+       D_0 = \emptyset, \quad m(D_0) = 1
+   \end{align}
+   1点目が観測されると、
+   \begin{align}
+        m(D_1) = m(D_0)p(z_1\mid D_0) = p(z_1)
+   \end{align}
+   2点目が観測されると、
+   \begin{align}
+        m(D_2) = m(D_1)p(z_2\mid D_1) = p(z_1)p(z_2\mid z_1)
+   \end{align}
+   3点目が観測されると、
+    \begin{align}
+        m(D_3) = m(D_2)p(z_3\mid D_2) = p(z_1)p(z_2\mid z_1)p(z_3\mid z_1, z_2)
+    \end{align}
+\end{frame}
+
+\begin{frame}
+    つまり、逐次的に観測値が得られる場合、周辺尤度は次のように分解できる：
+    \begin{align}
+        m(D_n) = \prod_{i=1}^{n} p(z_i\mid D_{i-1})
+    \end{align}
+\end{frame}
+
+\begin{frame}
+    時刻$h$における逐次的なベイズ因子は次のように表される：
+    \begin{align}
+        BF_{h} = \frac{m(D_N)m(D_{A,h})}{m(D_N \cup D_{A,h})} = BF_{h-1}\frac{p(z^{(A)}_h\mid D_{A,h-1})}{p(z^{(A)}_h\mid D_N \cup D_{A,h-1})}
+    \end{align}
+    つまり、あとは分母と分子の事後予測分布を計算できればよい。
+    \begin{align}
+        p(z\mid D) &= \int_{\Theta} p(z\mid\theta)p(\theta\mid D)d\theta \\
+        &= \int_{-\infty}^{\infty} \int_{0}^{\infty} p(z\mid\mu, \sigma^2)p(\mu, \sigma^2\mid D)d\sigma^2 d\mu
+    \end{align}
+\end{frame}
+
+\begin{frame}{前提条件を整理する - NIG事前分布}
+    \begin{columns}[T]
+        \begin{column}{0.40\textwidth}
+            観測データ$z = \mu + \varepsilon$が従う分布
+            \begin{align}
+                Z \mid \mu, \sigma^2 \sim \mathcal{N}(\mu, \sigma^2)
+            \end{align}
+            事前分布
+            \[
+                \left\{
+                    \begin{aligned}
+                        &\mu  \mid \sigma^2 \sim \mathcal{N}\left(m_0, \frac{\sigma^2}{\kappa_0}\right), \\
+                        &\sigma^2  \sim \text{Inv-Ga}\left(\alpha_0, \beta_0\right) \\
+                    \end{aligned}
+                \right.
+            \]
+        \end{column}
+        \begin{column}{0.01\textwidth}
+            \centering
+            \textcolor{gray}{\vrule width 0.5pt height 0.7\textheight}
+        \end{column}
+        \begin{column}{0.58\textwidth}
+            事後分布
+            \[
+                \left\{
+                    \begin{aligned}
+                        &\mu \mid \sigma^2 , D \sim \mathcal{N}\left(m_n, \frac{\sigma^2}{\kappa_n}\right), \\
+                        & \sigma^2 \mid D \sim \text{Inv-Ga}(\alpha_n, \beta_n)
+                    \end{aligned}
+                \right.
+            \]
+            観測値$z_1, \ldots, z_n$を得たときのパラメータ更新
+            \[
+                \left\{
+                    \begin{aligned}
+                        & \kappa_n \gets \kappa_0 + n, \quad m_n \gets \frac{\kappa_0 m_0 + n\bar{z}}{\kappa_n}, \quad \alpha_n \gets \alpha_0 + \frac{n}{2}\\
+                        & \beta_n \gets \beta_0 + \frac{1}{2}\sum_{i=1}^{n}(z_i - \bar{z})^2 + \frac{\kappa_0 n}{2\kappa_n}(\bar{z} - m_0)^2
+                    \end{aligned}
+                \right.
+            \]
+        \end{column}
+    \end{columns}
+\end{frame}
+
+\begin{frame}{まずは$\sigma^2$を固定して平均$\mu$を消去}
+    \begin{align}
+        p(z\mid \sigma^2, D) &= \int_{-\infty}^{\infty} p(z\mid \mu, \sigma^2)p(\mu\mid \sigma^2, D)d\mu \\
+    \end{align}
+    を計算する。被積分関数の分布関数はどちらも既知なので愚直に積分してもよいが、ここでは正規分布の再生性を使う。\\
+    $z = \mu + \varepsilon, \; \varepsilon \sim \mathcal{N}(0, \sigma^2)$ とかけ、さらに$\mu \mid \sigma^2, D \sim \mathcal{N}\left(m_n, \frac{\sigma^2}{\kappa_n}\right)$から
+    \begin{align}
+        Z \mid \sigma^2, D \sim \mathcal{N}\left(0+m_n, \sigma^2 + \frac{\sigma^2}{\kappa_n}\right) = \mathcal{N}\left(m_n, \sigma^2\left(1 + \frac{1}{\kappa_n}\right)\right)
+    \end{align}
+\end{frame}
+
+\begin{frame}{次に分散$\sigma^2$を消去}
+    \begin{align}
+        p(z\mid D) &= \int_{0}^{\infty} p(z\mid \sigma^2, D)p(\sigma^2\mid D)d\sigma^2 \\
+        &= \int_{0}^{\infty} \frac{1}{\sqrt{2\pi\sigma^2(1 + 1/\kappa_n)}}\exp\left(-\frac{(z - m_n)^2}{2\sigma^2(1 + 1/\kappa_n)}\right)\frac{\beta_n^{\alpha_n}}{\Gamma(\alpha_n)}(\sigma^2)^{-\alpha_n-1}\exp\left(-\frac{\beta_n}{\sigma^2}\right)d\sigma^2 \\
+        &= \frac{\beta_n^{\alpha_n}}{\Gamma(\alpha_n)\sqrt{2\pi(1 + 1/\kappa_n)}}\int_{0}^{\infty} (\sigma^2)^{-\alpha_n-3/2}\exp\left(-\left(\frac{(z - m_n)^2}{2(1 + 1/\kappa_n)} + \beta_n\right)\frac{1}{\sigma^2}\right)d\sigma^2 \\
+        &= \frac{\beta_n^{\alpha_n}}{\Gamma(\alpha_n)\sqrt{2\pi K}}\int_{0}^{\infty} s^{-\alpha_n - 3/2}\exp\left\{-\frac{1}{s}\left(\beta_n + \frac{(z - m_n)^2}{2K}\right)\right\}ds
+    \end{align}
+\end{frame}
+
+\begin{frame}
+    簡単な積分計算の後、事後予測分布は、
+    \begin{align}
+        p(z\mid D) = \frac{\Gamma(\alpha_n + 1/2)}{\Gamma(\alpha_n)\sqrt{2\pi \beta_n K}}\left(1 + \frac{(z - m_n)^2}{2\beta K}\right)^{-\left(\alpha_n + \frac{1}{2}\right)}
+    \end{align}
+    これは、Studentのt分布
+    \begin{align}
+        f(z\mid \nu, \mu, s) = \frac{\Gamma\left(\frac{\nu + 1}{2}\right)}{\Gamma\left(\frac{\nu}{2}\right)\sqrt{\nu\pi}s}\left(1 + \frac{(z - \mu)^2}{\nu s^2}\right)^{-\frac{\nu + 1}{2}}
+    \end{align}
+    であり、自由度$\nu = 2\alpha_n$, 位置$\mu = m_n$, スケール$s^2 = \frac{\beta_n K}{\alpha_n}$としたもの。
+    \begin{align}
+        Z\mid D \sim t_{2\alpha_n}\left(m_n, \sqrt{\frac{\beta_n(\kappa_n+1)}{\alpha_n\kappa_n}}\right)
+    \end{align}
+\end{frame}
+
+\begin{frame}{AR(1)モデルでの説明}
+    \begin{align}
+        y_t &= \phi y_{t-1} + \varepsilon_t, \quad \varepsilon_t \iid \mathcal{N}(0, \sigma^2) \\
+        i.e., &\quad y_t \mid y_{t-1}, \phi, \sigma^2 \sim \mathcal{N}(\phi y_{t-1}, \sigma^2)
+    \end{align}
+    ベイズ的に扱うパラメータは$$\theta = (\phi, \sigma^2) \in \R^2$$である。
+\end{frame}
+
+\begin{frame}{初期事前分布の設定}
+    Baysian ARでは、AR係数自体に事前分布を設定する。
+    \begin{align}
+        \phi \mid \sigma^2 \sim \mathcal{N}\left(m_{\text{prior}}, \frac{\sigma^2}{\kappa_{\text{prior}}}\right), \quad 
+        \sigma^2 \sim \text{Inv-Ga}\left(\alpha_{\text{prior}}, \beta_{\text{prior}}\right)
+    \end{align}
+    ただし、$\boldsymbol{\eta}_{\text{prior}} = (\alpha_{\text{prior}}, \beta_{\text{prior}}, m_{\text{prior}}, \kappa_{\text{prior}})$はハイパーパラメータである。
+\end{frame}
+
+\begin{frame}{時刻$t-1$における事後分布（=時刻$t$における事前分布）}
+    時刻$t-1$までのデータを使ってベイズ更新した結果、
+    \begin{align}
+        \boldsymbol{\eta}_{t-1} = \left(\alpha_{t-1}, \beta_{t-1}, m_{t-1}, \kappa_{t-1}\right)
+    \end{align}
+    が得られたとする。このとき、事後分布は
+    \begin{align}
+        \phi \mid \sigma^2, D_{t-1} \sim \mathcal{N}\left(m_{t-1}, \frac{\sigma^2}{\kappa_{t-1}}\right), \quad 
+        \sigma^2 \mid D_{t-1} \sim \text{Inv-Ga}\left(\alpha_{t-1}, \beta_{t-1}\right)
+    \end{align}
+\end{frame}
+
+\begin{frame}{時刻$t$における事後分布（=時刻$t+1$における事前分布）}
+    さらに、新しい観測値$y_t$を観測し、ベイズ更新した後は
+    \begin{align}
+        \boldsymbol{\eta}_{t} = \left(\alpha_{t}, \beta_{t}, m_{t}, \kappa_{t}\right)
+    \end{align}
+    このとき、事後分布は
+    \begin{align}
+        \phi \mid \sigma^2, D_{t} \sim \mathcal{N}\left(m_{t}, \frac{\sigma^2}{\kappa_{t}}\right), \quad 
+        \sigma^2 \mid D_{t} \sim \text{Inv-Ga}\left(\alpha_{t}, \beta_{t}\right)
+    \end{align}
+\end{frame}
+
+\begin{frame}{共役事前分布の性質}
+    共役事前分布を使用すると、ベイズ更新を行っても分布族は変化せず、\\
+    ハイパーパラメータだけが変化する。
+    \[
+        \left\{
+            \begin{aligned}
+                & m_{t} \gets m_{t-1} + \frac{y_{t-1}}{\kappa_{t-1}+y^2_{t-1}}(y_t - m_{t-1}y_{t-1}), \\
+                & \kappa_{t} \gets \kappa_{t-1} + y_{t-1}^2, \\
+                & \alpha_{t} \gets \alpha_{t-1} + \frac{1}{2}, \\
+                & \beta_{t} \gets \beta_{t-1} + \frac{(y_t - m_{t-1}y_{t-1})^2}{2(1+y^2_{t-1}/\kappa_{t-1})}
+            \end{aligned}
+        \right.
+    \]
+\end{frame}
+
+\begin{frame}
+    \[
+        \left\{
+            \begin{aligned}
+                \hat{y}_{t|t-1} &= \E[y_t\mid D_{t-1}] = m_{t-1}y_{t-1}, \qquad  e_t = y_t - \hat{y}_{t|t-1} = y_t - m_{t-1}y_{t-1}\\
+                g_t &= 1+ \frac{y^2_{t-1}}{\kappa_{t-1}} , \qquad k_t = \frac{y_{t-1}}{\kappa_{t-1}+y^2_{t-1}} \\
+            \end{aligned}
+        \right.
+    \]
+    とおくと、
+    \begin{align}
+        \left\{
+            \begin{aligned}
+                & m_{t} \gets m_{t-1} + k_t e_t, \\
+                & \kappa_{t} \gets \kappa_{t-1} + y_{t-1}^2, \\
+                & \alpha_{t} \gets \alpha_{t-1} + \frac{1}{2}, \\
+                & \beta_{t} \gets \beta_{t-1} + \frac{e_t^2}{2g_t}
+            \end{aligned}
+        \right.
+    \end{align}
+\end{frame}
+
+\begin{frame}{事後予測分布}
+    事後予測分布は、Studentのt分布で表される：
+    \begin{align}
+        Y_t\mid D_{t-1} \sim t_{2\alpha_{t-1}}\left(m_{t-1}y_{t-1}, \sqrt{\frac{\beta_{t-1}g_t}{\alpha_{t-1}}}\right)
+    \end{align}
+\end{frame}
+
+\end{document}
