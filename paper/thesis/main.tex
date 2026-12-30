@@ -124,6 +124,7 @@
 % 参考文献(thebibliography環境)の見出しをChapterサイズする設定
 \makeatletter
 \renewenvironment{thebibliography}[1]{%
+    \phantomsection % 直前の節ではなく，参考文献の見出しをしおりの参照先にする
     \section*{参考文献} % 強制的にSection*（番号なし節）にする
     \addcontentsline{toc}{section}{参考文献} % 目次にも「参考文献」を追加する
   \list{\@biblabel{\@arabic\c@enumiv}}%
