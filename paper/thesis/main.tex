@@ -11,6 +11,8 @@
 
 
 \usepackage{graphicx}
+\usepackage{tikz}
+\usepackage[haranoaji]{pxchfon}
 % \usepackage{xcolor}
 \usepackage{amsthm, bbm, bm, booktabs, float, listings, mathtools, setspace, siunitx, amssymb} 
 \usepackage{newtxtext, newtxmath} % フォントをTimes系に
@@ -126,6 +128,8 @@
     \addcontentsline{toc}{section}{参考文献} % 目次にも「参考文献」を追加する
   \list{\@biblabel{\@arabic\c@enumiv}}%
        {\settowidth\labelwidth{\@biblabel{#1}}%
+        \setlength{\labelsep}{0.6em}%
+        \setlength{\itemsep}{0.35\baselineskip}%
         \leftmargin\labelwidth
         \advance\leftmargin\labelsep
         \@openbib@code
@@ -149,7 +153,7 @@
 
 % 表紙情報の入力（ここを書き換える）
 \academicYear{令和8年度}
-\title{論文テンプレート\\（ここにタイトル）}
+\title{自己回帰モデルの逐次ベイズ比較による\\マイクロサービスの根本原因分析}
 \date{2027年2月1日}
 \advisor{清水 泰隆}
 \affiliation{早稲田大学 基幹理工学研究科 数学応用数理専攻}
@@ -158,17 +162,20 @@
 
 \maketitle %表紙出力
 
+\pagenumbering{arabic}
 \input{sections/01_intro}
-\input{sections/02_background}
-\input{sections/03_method}
-\input{sections/04_experiment}
-\input{sections/05_discussion}
-\input{sections/90_acknowledgement}
+% 執筆済みの節だけを組版し，テンプレートの説明文を原稿に含めない．
+% \input{sections/02_background}
+% \input{sections/03_method}
+% \input{sections/04_experiment}
+% \input{sections/05_discussion}
+% \input{sections/90_acknowledgement}
 
+\clearpage
 \bibliographystyle{junsrt}
 \bibliography{../shared/ref}
 
-\input{sections/99_appendix}
+% \input{sections/99_appendix}
 
 
 \end{document}

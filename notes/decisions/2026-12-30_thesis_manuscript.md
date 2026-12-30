@@ -1,0 +1,22 @@
+# 修士論文の執筆方針と序論の根拠
+
+2026年12月30日、draft0 から draft5 まで段階的に作成する計画を撤回した。
+[10月13日の記録](../diary/2026-10-13.md)にある draft0 のマージとタグ付けは、以後の執筆の前提にしない。
+draft0 は読者設定と問題例の参考にとどめ、[修論本文](../../paper/thesis/main.tex)に教授のレビューに提出できる形で各節を書き進める。
+
+## 序論で採用した理論と評価
+
+- [逐次ベイズ AR の研究判断](https://github.com/NakaSuke722/master-thesis/blob/c425d2212e776772e86b8f6c550445f0d51b35e7/notes/decisions/2026-12-17_sequential_ar.md)と[実装](https://github.com/NakaSuke722/master-thesis/blob/c425d2212e776772e86b8f6c550445f0d51b35e7/src/models/sequential_ar.py)を基準とする。主実験は切片付き AR(3)。実測値から両モデルの更新前の予測密度を評価し、対数比（分子は $M_1$）を累積する。draft0 の反実仮想予測と残差の比較、ゼミ用の切片なし AR(1) は主実験の説明には使わない。
+- 合成実験の最終スコアの中央値は `results/analysis/amber_sequential_ar3_synthetic/rcs_paths.csv` の各条件の第300時点、32試行から再計算し、同じディレクトリの `summary.json` と照合した。
+- [RE1の比較記録](https://github.com/NakaSuke722/master-thesis/blob/c425d2212e776772e86b8f6c550445f0d51b35e7/notes/experiments/2026-12-19_amber_ar3_baselines_re1.md)に対応する5手法の保存済み最終順位と `case_info.json` の正解を照合した。全体は375件、システム別は各125件、障害種別は各75件で集計した。候補外も分母に含め、丸め前の件数から割合を計算した。
+- 比較は本研究の実装条件に限る。BARO は開始時刻既知で符号付き偏差の最大値を使う。CIRCA は Sock Shop と Train Ticket でグラフ推定の入力を60系列まで、条件集合を1変数までに制限した。旧手法のアブレーションから現行の構成要素の寄与は推定しない。
+
+## 原典と本文の対応
+
+| [序論](../../paper/thesis/sections/01_intro.tex)での用途 | 確認箇所 |
+| --- | --- |
+| サービス間の障害の波及と呼び出し関係の利用 | [Liu ら](https://arxiv.org/pdf/2103.01782) 第I、III、IV節 |
+| 観測順序に依存しないスコア | [Pham らの BARO](https://arxiv.org/pdf/2405.09330) Algorithm 1、第3.4.1節の式 (3)、(4)。期間の境界を固定した場合に限る。図1は説明用の仮想例。 |
+| ベイズ因子と周辺尤度の比 | [Kass と Raftery](https://sites.stat.washington.edu/courses/stat527/s14/readings/KassRaftery_jasa1995.pdf) 第3節の式 (1)、(2)。序論では正常期間を条件にして予測密度の積に分解した。 |
+| RE1 の対象システムと障害事例の内訳 | [RCAEval](https://doi.org/10.1145/3701716.3715290) 第3節。使用データは [Zenodo v2](https://doi.org/10.5281/zenodo.14590730)。 |
+| 比較手法の出典 | [CIRCA](https://doi.org/10.1145/3534678.3539041)、[RCD](https://proceedings.neurips.cc/paper_files/paper/2022/hash/c9fcd02e6445c7dfbad6986abee53d0d-Abstract.html)、[ε-Diagnosis](https://doi.org/10.1145/3308558.3313653) と上記 BARO。精度はすべて本研究での測定値。 |
