@@ -6,7 +6,7 @@ from models.amber import AMBER
 from models.ar_bayes_factor import ARBayesFactorPrior, ARRegimeShiftPrior
 
 
-def test_unchanged_metric_has_finite_score():
+def test_legacy_ar_unchanged_metric_has_finite_score():
     normal = pd.DataFrame({
         "service_cpu": np.ones(100),
     })
@@ -16,6 +16,7 @@ def test_unchanged_metric_has_finite_score():
 
     model = AMBER(
         ar_order=3,
+        residualization="ar",
         winsor_quantile=None,
     )
 
@@ -24,7 +25,7 @@ def test_unchanged_metric_has_finite_score():
     assert np.isfinite(result.loc[0, "score"])
 
 
-def test_changed_metric_ranks_above_stable_metric():
+def test_legacy_ar_changed_metric_ranks_above_stable_metric():
     normal = pd.DataFrame({
         "stable_cpu": np.ones(100),
         "changed_cpu": np.ones(100),
@@ -37,6 +38,7 @@ def test_changed_metric_ranks_above_stable_metric():
 
     model = AMBER(
         ar_order=3,
+        residualization="ar",
         winsor_quantile=None,
     )
 

@@ -1,11 +1,4 @@
-"""Bayesian residual-shift root cause analysis.
-
-This module ranks metrics (and optionally services) by how strongly their
-abnormal-period prediction residuals support a distributional change from the
-normal-period residual distribution.
-
-Only NumPy and pandas are required.
-"""
+"""AMBER: sequential Bayesian AR model comparison for root cause analysis."""
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
@@ -14,9 +7,11 @@ from typing import Iterable, Literal, Sequence
 import numpy as np
 import pandas as pd
 
+from models.sequential_ar import sequential_ar_scores
 from models.ar_bayes_factor import (
     ARBayesFactorPrior,
     ARRegimeShiftPrior,
+    _numerical_constant_threshold,
     ar_change_bayes_factor,
     ar_intervention_bayes_factor,
     ar_intercept_shift_bayes_factor,
@@ -32,10 +27,10 @@ class NIG:
     sigma^2      ~ InvGamma(alpha, beta)
     """
 
-    m: float
-    kappa: float
-    alpha: float
-    beta: float
+    m: float = 0.0
+    kappa: float = 1e-3
+    alpha: float = 2.0
+    beta: float = 1.0
 
     def __post_init__(self) -> None:
         if self.kappa <= 0:
@@ -118,28 +113,6 @@ def _ar_residuals(y: np.ndarray, coef: np.ndarray, order: int) -> np.ndarray:
     if target.size == 0:
         return np.empty(0)
     return target - X @ coef
-
-
-def _numerical_constant_threshold(
-    y: np.ndarray,
-    ulp_multiplier: float = 8.0,
-) -> tuple[bool, float, float]:
-    """Detect variation no larger than a few float64 representation steps.
-
-    The check is relative to the observed normal-window magnitude and uses no
-    abnormal-period information.  It catches decimal parsing noise such as
-    two nominally identical latency values differing by only 3--4 ULPs while
-    preserving genuinely low-variance metrics measured near zero.
-    """
-    values = np.asarray(y, dtype=float)
-    values = values[np.isfinite(values)]
-    if values.size == 0:
-        return True, 0.0, 0.0
-    span = float(np.max(values) - np.min(values))
-    reference = float(np.max(np.abs(values)))
-    ulp = float(np.spacing(reference))
-    threshold = ulp_multiplier * ulp
-    return bool(span <= threshold), span, threshold
 
 
 def _counterfactual_ar_forecast(
@@ -377,18 +350,27 @@ def _gaussian_glrt_score(
 
 
 class AMBER:
-    """RCA using Bayesian model selection on time-series changes.
+    """Rank by cumulative log predictive density ratio (M1 versus M0).
 
-    The standard modes compare Gaussian distributions after raw/AR
-    residualization.  ``ar_model`` scoring modes instead make AR part of the
-    hypothesis: every AR parameter, only the intercept, a structured response,
-    or a sparse subset of AR regime parameters can differ.
-
-    The RCA score is
-        log BF= log m(z_normal) + log m(z_abnormal) - log m(z_normal and z_abnormal),
-
-    where m(.) is the NIG-integrated marginal likelihood.
+    The main model is a sequential Bayesian AR(P). Explicit residualization
+    and scoring settings keep the historical experiment variants available.
     """
+
+    @classmethod
+    def from_params(cls, params: dict, **options) -> AMBER:
+        """Build a model from YAML model.params without mutating the config."""
+        kwargs = dict(params)
+        if "prior" in kwargs:
+            kwargs["prior"] = NIG(**kwargs["prior"])
+        if "ar_bayes_prior" in kwargs:
+            kwargs["ar_bayes_prior"] = ARBayesFactorPrior(**kwargs["ar_bayes_prior"])
+        if "ar_regime_shift_prior" in kwargs:
+            regime = dict(kwargs["ar_regime_shift_prior"])
+            regime.setdefault(
+                "inclusion_probability", min(0.5, 1 / (kwargs.get("ar_order", 3) + 1))
+            )
+            kwargs["ar_regime_shift_prior"] = ARRegimeShiftPrior(**regime)
+        return cls(**kwargs, **options)
 
     def __init__(
         self,
@@ -396,19 +378,19 @@ class AMBER:
         ridge: float = 1e-3,
         min_scale: float = 1e-6,
         relative_scale_floor: float = 1e-3,
-        winsor_quantile: float | None = 0.01,
+        winsor_quantile: float | None = None,
         aggregate: Literal["metric", "service"] = "metric",
-        service_aggregation: Literal["max", "mean_top3", "logsumexp"] = "max",
+        service_aggregation: Literal["max", "mean_top3", "logsumexp"] = "mean_top3",
         prior: NIG | None = None,
         residualization: Literal[
             "ar", "counterfactual_ar", "raw", "ar_model",
-        ] = "ar",
+        ] | None = None,
         scoring: Literal[
             "bayes_factor", "glrt", "ar_bayes_factor",
             "ar_intercept_bayes_factor", "ar_intervention_bayes_factor",
-            "bsrc_ar_bayes_factor",
-        ] = "bayes_factor",
-        ar_input_scaling: Literal["none", "normal_standard"] = "none",
+            "bsrc_ar_bayes_factor", "sequential_ar_bayes_factor",
+        ] | None = None,
+        ar_input_scaling: Literal["none", "normal_standard"] | None = None,
         ar_stationarity: Literal["none", "root_projection"] = "none",
         stationarity_radius: float = 0.98,
         counterfactual_bounds: Literal["normal_range", "none"] = "normal_range",
@@ -428,7 +410,26 @@ class AMBER:
         ar_null_calibration_mode: Literal[
             "none", "subtract", "per_row_excess",
         ] = "subtract",
+        ar_include_intercept: bool = True,
+        store_trace: bool = True,
     ) -> None:
+        if scoring is None:
+            scoring = (
+                "sequential_ar_bayes_factor"
+                if residualization in {None, "ar_model"} else "bayes_factor"
+            )
+        sequential = scoring == "sequential_ar_bayes_factor"
+        if residualization is None:
+            residualization = "ar_model" if sequential else "ar"
+        if ar_input_scaling is None:
+            ar_input_scaling = "normal_standard" if sequential else "none"
+        if sequential:
+            if isinstance(ar_order, bool) or not isinstance(ar_order, (int, np.integer)) or ar_order < 1:
+                raise ValueError("ar_order must be a positive integer")
+            if not isinstance(ar_include_intercept, bool):
+                raise ValueError("ar_include_intercept must be a boolean")
+            if ar_input_scaling != "normal_standard" or ar_stationarity != "none":
+                raise ValueError("Sequential AR requires normal_standard and no root projection")
         if ar_order < 0:
             raise ValueError("ar_order must be non-negative")
         if ridge < 0:
@@ -450,6 +451,7 @@ class AMBER:
             raise ValueError(f"Unknown residualization={residualization}")
 
         ar_model_scores = {
+            "sequential_ar_bayes_factor",
             "ar_bayes_factor", "ar_intercept_bayes_factor",
             "ar_intervention_bayes_factor", "bsrc_ar_bayes_factor",
         }
@@ -466,7 +468,7 @@ class AMBER:
             raise ValueError(f"Unknown ar_input_scaling={ar_input_scaling}")
 
         if (
-            ar_input_scaling != "none"
+            ar_input_scaling != "none" and not sequential
             and residualization not in {"ar", "counterfactual_ar"}
         ):
             raise ValueError(
@@ -552,12 +554,9 @@ class AMBER:
         self.relative_scale_floor = relative_scale_floor
         self.winsor_quantile = winsor_quantile
         self.aggregate = aggregate
-        self.prior = prior or NIG(
-            m=0.0,
-            kappa=1e-3,
-            alpha=2.0,
-            beta=1.0,
-        )
+        self.prior = prior or NIG()
+        self.ar_include_intercept = ar_include_intercept
+        self.store_trace = store_trace
         self.service_aggregation = service_aggregation
         self.metric_result_: pd.DataFrame | None = None
         self.residualization = residualization
@@ -646,7 +645,18 @@ class AMBER:
 
         return normal_y, abnormal_y
     
+    def _score_sequential(
+        self, normal: np.ndarray, abnormal: np.ndarray,
+    ) -> list[dict[str, object]]:
+        return sequential_ar_scores(
+            normal, abnormal, order=self.ar_order,
+            include_intercept=self.ar_include_intercept,
+            prior=self.ar_bayes_prior, store_trace=self.store_trace,
+        )
+
     def _score_metric(self, normal_y: np.ndarray, abnormal_y: np.ndarray) -> dict[str, object]:
+        if self.scoring == "sequential_ar_bayes_factor":
+            return self._score_sequential(normal_y[:, None], abnormal_y[:, None])[0]
         if self.scoring in {
             "ar_bayes_factor", "ar_intercept_bayes_factor",
             "ar_intervention_bayes_factor", "bsrc_ar_bayes_factor",
@@ -1302,19 +1312,42 @@ class AMBER:
         cols = list(columns) if columns is not None else self._numeric_common_columns(normal, abnormal)
         records: list[dict[str, object]] = []
         diagnostic_records: list[dict[str, object]] = []
-        for col in cols:
-            out = self._score_metric(normal[col].to_numpy(), abnormal[col].to_numpy())
-            ranking_fields = {
-                key: value for key, value in out.items()
+        if self.scoring == "sequential_ar_bayes_factor":
+            scores = self._score_sequential(
+                normal[cols].to_numpy(dtype=float, na_value=np.nan),
+                abnormal[cols].to_numpy(dtype=float, na_value=np.nan),
+            )
+        else:
+            scores = [
+                self._score_metric(normal[col].to_numpy(), abnormal[col].to_numpy())
+                for col in cols
+            ]
+        for col, out in zip(cols, scores, strict=True):
+            record = {"metric": col, "service": _service_name(col), **out}
+            diagnostic_records.append(record)
+            if record["score"] is None:
+                # Excluded series must not acquire a rank or create a service.
+                record["rank"] = None
+                continue
+            records.append({
+                key: value for key, value in record.items()
                 if not isinstance(value, (list, dict))
-            }
-            records.append({"metric": col, "service": _service_name(col), **ranking_fields})
-            diagnostic_records.append({
-                "metric": col,
-                "service": _service_name(col),
-                **out,
             })
 
+        if not records:
+            self.diagnostics_ = self._diagnostics(diagnostic_records)
+            self.metric_result_ = pd.DataFrame(
+                columns=["rank", "metric", "service", "score", "evidence_weight"]
+            )
+            self.result_ = self.metric_result_
+            if self.aggregate == "service":
+                self.result_ = pd.DataFrame(columns=[
+                    "rank", "service", "score", "top_metric", "n_metrics", "evidence_weight",
+                ])
+                self.diagnostics_["services"] = []
+                if self.store_trace and self.scoring == "sequential_ar_bayes_factor":
+                    self.diagnostics_["ranking_path"] = [[] for _ in range(len(abnormal))]
+            return self.result_.copy()
         metric_df = pd.DataFrame(records).replace([np.inf, -np.inf], np.nan)
 
         metric_df["evidence_weight"] = 0.0
@@ -1342,67 +1375,21 @@ class AMBER:
         metric_ranks = metric_df.set_index("metric")["rank"].to_dict()
         metric_scores = metric_df.set_index("metric")["score"].to_dict()
         for record in diagnostic_records:
+            if record["score"] is None:
+                continue
             record["rank"] = int(metric_ranks[record["metric"]])
             score = metric_scores[record["metric"]]
             record["score"] = float(score) if pd.notna(score) else None
 
+        self.diagnostics_ = self._diagnostics(diagnostic_records)
         if self.aggregate == "metric":
-            self.diagnostics_ = {
-                "schema_version": 1,
-                "residualization": self.residualization,
-                "scoring": self.scoring,
-                "ar_order": self.ar_order,
-                "ar_input_scaling": self.ar_input_scaling,
-                "ar_stationarity": self.ar_stationarity,
-                "stationarity_radius": self.stationarity_radius,
-                "counterfactual_bounds": self.counterfactual_bounds,
-                "horizon_aware_uncertainty": self.horizon_aware_uncertainty,
-                "forecast_error_covariance": self.forecast_error_covariance,
-                "ar_intervention_shapes": list(self.ar_intervention_shapes),
-                "ar_intervention_onset_offsets": list(
-                    self.ar_intervention_onset_offsets
-                ),
-                "ar_intervention_half_life": self.ar_intervention_half_life,
-                "ar_intervention_precision": self.ar_intervention_precision,
-                "ar_intervention_onset_prior_decay": (
-                    self.ar_intervention_onset_prior_decay
-                ),
-                "ar_null_calibration_fractions": list(
-                    self.ar_null_calibration_fractions
-                ),
-                "ar_null_calibration_quantile": self.ar_null_calibration_quantile,
-                "ar_null_calibration_mode": self.ar_null_calibration_mode,
-                "ar_bayes_prior": (
-                    asdict(self.ar_bayes_prior)
-                    if self.scoring in {
-                        "ar_bayes_factor", "ar_intercept_bayes_factor",
-                        "ar_intervention_bayes_factor",
-                        "bsrc_ar_bayes_factor",
-                    } else None
-                ),
-                "ar_regime_shift_prior": (
-                    asdict(self.ar_regime_shift_prior)
-                    if self.scoring == "bsrc_ar_bayes_factor" else None
-                ),
-                "metrics": diagnostic_records,
-            }
             self.result_ = metric_df
             return metric_df.copy()
 
         grouped = []
         for service, g in metric_df.groupby("service", sort=False):
             s = g["score"].dropna().to_numpy()
-            if s.size == 0:
-                agg = np.nan
-            elif self.service_aggregation == "max":
-                agg = float(np.max(s))
-            elif self.service_aggregation == "mean_top3":
-                agg = float(np.mean(np.sort(s)[-min(3, s.size):]))
-            elif self.service_aggregation == "logsumexp":
-                m = float(np.max(s))
-                agg = m + float(np.log(np.sum(np.exp(s - m))))
-            else:
-                raise ValueError(f"Unknown service_aggregation={self.service_aggregation}")
+            agg = float(self._aggregate_scores(s)) if s.size else np.nan
             grouped.append({
                 "service": service,
                 "score": agg,
@@ -1410,7 +1397,12 @@ class AMBER:
                 "n_metrics": len(g),
             })
 
-        service_df = pd.DataFrame(grouped).sort_values("score", ascending=False).reset_index(drop=True)
+        service_df = pd.DataFrame(grouped)
+        if self.scoring == "sequential_ar_bayes_factor":
+            service_df = service_df.sort_values(["score", "service"], ascending=[False, True])
+        else:
+            service_df = service_df.sort_values("score", ascending=False)
+        service_df = service_df.reset_index(drop=True)
         service_df.insert(0, "rank", np.arange(1, len(service_df) + 1))
         service_df["evidence_weight"] = 0.0
 
@@ -1430,7 +1422,60 @@ class AMBER:
                 "evidence_weight",
             ] = weights / weights.sum()
         self.result_ = service_df
-        self.diagnostics_ = {
+        services = service_df.to_dict(orient="records")
+        if self.scoring == "sequential_ar_bayes_factor" and self.store_trace:
+            self.diagnostics_["ranking_path"] = self._service_paths(diagnostic_records, services)
+        self.diagnostics_["services"] = services
+        return service_df.copy()
+
+    def _service_paths(self, metrics: list[dict], services: list[dict]) -> list[list[str]]:
+        """Compute each prefix independently, including its own top-three set."""
+        by_service: dict[str, list] = {}
+        for row in metrics:
+            if row["score"] is not None:
+                by_service.setdefault(row["service"], []).append(row["rcs_path"])
+        for row in services:
+            paths = np.asarray(by_service[row["service"]], dtype=float)
+            if np.isnan(paths).any():
+                # A missing first prediction delays entry into the ranking.
+                row["rcs_path"] = [
+                    float(self._aggregate_scores(s[np.isfinite(s)]))
+                    if np.isfinite(s).any() else None
+                    for s in paths.T
+                ]
+            else:
+                row["rcs_path"] = self._aggregate_scores(paths).tolist()
+        # Tie-breaking must not depend on the final ranking.
+        names = sorted(services, key=lambda row: row["service"])
+        scores = np.array([row["rcs_path"] for row in names], dtype=float).T
+        return [
+            [names[i]["service"] for i in order if np.isfinite(values[i])]
+            for values, order in zip(scores, np.argsort(-scores, axis=1, kind="stable"))
+        ]
+
+    def _aggregate_scores(self, scores: np.ndarray) -> np.ndarray:
+        """Aggregate metrics at each time independently, including the final rank."""
+        if self.service_aggregation == "max":
+            return np.max(scores, axis=0)
+        if self.service_aggregation == "mean_top3":
+            return np.mean(np.sort(scores, axis=0)[-3:], axis=0)
+        return np.logaddexp.reduce(scores, axis=0)
+
+    def _diagnostics(self, diagnostic_records: list[dict[str, object]]) -> dict:
+        if self.scoring == "sequential_ar_bayes_factor":
+            return {
+                "schema_version": 2,
+                "scoring": self.scoring,
+                "residualization": self.residualization,
+                "ar_order": self.ar_order,
+                "ar_include_intercept": self.ar_include_intercept,
+                "ar_input_scaling": self.ar_input_scaling,
+                "ar_bayes_prior": asdict(self.ar_bayes_prior),
+                "score_definition": "RCS = log BF(M1/M0)",
+                "service_aggregation": self.service_aggregation,
+                "metrics": diagnostic_records,
+            }
+        return {
             "schema_version": 1,
             "residualization": self.residualization,
             "scoring": self.scoring,
@@ -1468,10 +1513,7 @@ class AMBER:
                 if self.scoring == "bsrc_ar_bayes_factor" else None
             ),
             "metrics": diagnostic_records,
-            "services": service_df.to_dict(orient="records"),
         }
-        
-        return service_df.copy()
 
     def predict(self, normal: pd.DataFrame, abnormal: pd.DataFrame) -> list[str]:
         """Convenience API returning ranked metric/service names."""

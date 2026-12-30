@@ -1,0 +1,103 @@
+% !TeX encoding = UTF-8
+% Build from repository root:
+% latexmk -pdfdvi -e '$latex=q/uplatex %O -interaction=nonstopmode -halt-on-error %S/' -e '$dvipdf=q/dvipdfmx %O -o %D %S/' -outdir=paper/shared/build paper/shared/amber_notation.tex
+\documentclass[uplatex,dvipdfmx,fontsize=11pt,baselineskip=17pt,paper=a4]{jlreq}
+\usepackage{mathtools,amssymb,booktabs,array}
+\usepackage{newtxtext,newtxmath}
+\usepackage[haranoaji]{pxchfon}
+\usepackage{xcolor}
+\usepackage[top=20mm,bottom=20mm,left=18mm,right=18mm]{geometry}
+\definecolor{accent}{HTML}{165667}
+\newcommand{\ind}{\mathbf{1}}
+\newcommand{\AC}{\mathrm{AC@}}
+\newcommand{\Avg}{\mathrm{Avg@}}
+\newcommand{\RCS}{\mathrm{RCS}}
+\newcommand{\BF}{\mathrm{BF}}
+\newcommand{\nigstate}{\boldsymbol{\eta}}
+\setlength{\parindent}{0pt}
+\renewcommand{\arraystretch}{1.32}
+\newcommand{\pagehead}[1]{%
+  {\LARGE\bfseries AMBER 記号一覧}\hfill{\large\bfseries #1}\par\medskip}
+\newenvironment{symbols}[1]{%
+  \par\bigskip{\large\bfseries\color{accent}#1}\par\smallskip
+  \begin{tabular}{@{}>{\(}p{51mm}<{\)}@{\hspace{5mm}}%
+    >{\raggedright\arraybackslash}p{\dimexpr\linewidth-56mm\relax}@{}}
+  \toprule
+}{\bottomrule\end{tabular}\par}
+
+\begin{document}
+\pagehead{観測系列とベイズAR(1)}
+上付きの $(N)$ は正常期間、$(A)$ は障害期間を表す。メトリクスを一つに固定した式では $i$ を省く。
+
+\begin{symbols}{1　添字と観測系列}
+i=1,\ldots,M \quad s=1,\ldots,S & メトリクスとサービスの添字。$M,S$ はそれぞれの総数。\\
+T_N=t_F-1,\quad T_A=T-T_N & 正常・障害期間の観測点数。$t_F$ は障害期間の最初の標本番号。\\
+\tau=1,\ldots,T_N \quad t=1,\ldots,T_A & 正常期間の添字 $\tau$ と障害期間の添字 $t$。各期間で1から数える。\\
+X=[\mathbf x_1\ \cdots\ \mathbf x_M]\in\mathbb R^{T\times M} & 観測行列。$T$ は総観測点数、列 $\mathbf x_i$ はメトリクス $i$ の系列。\\
+x_{i,\tau}^{(N)}=x_{i,\tau},\quad x_{i,t}^{(A)}=x_{i,T_N+t} & メトリクス $i$ の標準化前の観測値。\\
+\mu_i,\ \sigma_i & メトリクス $i$ の正常期間の平均と標準偏差（$\sigma_i>0$）。\\
+y_{i,t}^{(A)}=(x_{i,t}^{(A)}-\mu_i)/\sigma_i & 障害期間の標準化済み観測値。正常期間も同じ変換を使う。\\
+D_N=(y_1^{(N)},\ldots,y_{T_N}^{(N)}) & 正常期間の標準化済み観測列。\\
+D_{A,t}=(y_1^{(A)},\ldots,y_t^{(A)}) & 障害期間の先頭 $t$ 点。$D_{A,0}$ は空列。\\
+D_t=(D_N,D_{A,t}) & 障害期間の第 $t$ 点までに得た観測列全体。\\
+y_0^{(A)}:=y_{T_N}^{(N)} & 障害期間の最初の予測に使う正常期間末尾の実測値。\\
+\end{symbols}
+
+\begin{symbols}{2　切片なしのAR(1)と正規逆ガンマ分布（NIG）}
+Y_t,\ y_t & 標準化後の確率変数とその実現値。\\
+Y_t=\phi Y_{t-1}+\varepsilon_t & $\phi$ は自己回帰係数、$\varepsilon_t$ はイノベーション。\\
+\varepsilon_t\mid\phi,\sigma^2\sim\mathcal N(0,\sigma^2) & $\sigma^2$ はイノベーションの分散。$\mathcal N$ は正規分布。\\
+\nigstate=(m,\kappa,\alpha,\beta) & $(\phi,\sigma^2)$ の同時分布を表すNIGのパラメータ。\\
+\phi\mid\sigma^2\sim\mathcal N(m,\sigma^2/\kappa) & $m$ は条件付き平均。$\kappa>0$ が大きいほど条件付き分散は小さい。\\
+\sigma^2\sim\mathrm{IG}(\alpha,\beta) & 逆ガンマ分布の形状 $\alpha$ と尺度 $\beta$。\\
+\nigstate_{\mathrm{prior}},\ \nigstate_N & 学習前と正常期間の学習後のNIGパラメータ。\\
+\end{symbols}
+
+\begin{symbols}{3　比較するモデルと障害期間の初期値}
+M_j \quad (j=0,1) & 比較する2つのARモデル。$j$ はモデルの添字。\\
+M_0\colon (\phi_N,\sigma_N^2)=(\phi_A,\sigma_A^2) & 両期間で係数と分散を共有するモデル。\\
+M_1\colon (\phi_N,\sigma_N^2),\ (\phi_A,\sigma_A^2) & 係数と分散を期間別に持ち、同じ事前分布を独立に置くモデル。\\
+\nigstate_{j,t}=(m_{j,t},\kappa_{j,t},\alpha_{j,t},\beta_{j,t}) & $M_j$ が障害期間の $t$ 点を学習した後のNIGパラメータ。\\
+\nigstate_{0,0}=\nigstate_N,\quad \nigstate_{1,0}=\nigstate_{\mathrm{prior}} & 障害期間の最初の観測直前（$t=0$）の初期値。\\
+\end{symbols}
+
+\newpage
+\pagehead{逐次予測と原因候補の順位}
+予測には直前の実測値 $y_{t-1}^{(A)}$ と更新前の $\nigstate_{j,t-1}$ を使う。予測密度の評価後に両モデルを更新する。
+
+\begin{symbols}{4　1期先の事後予測}
+\hat y_{j,t\mid t-1}=m_{j,t-1}y_{t-1}^{(A)} & モデル $M_j$ による時刻 $t$ の予測平均。\\
+e_{j,t}=y_t^{(A)}-\hat y_{j,t\mid t-1} & 予測誤差。実測値から予測平均を引いた値。\\
+g_{j,t}=1+(y_{t-1}^{(A)})^2/\kappa_{j,t-1} & 係数の不確かさを反映する予測分散の倍率。\\
+\mathrm{t}_{\nu}(\mu,b) & 事後予測に用いるStudentの $t$ 分布。$\mu$ は位置、$b$ は尺度。\\
+\nu=2\alpha_{j,t-1},\quad \mu=\hat y_{j,t\mid t-1} & 予測分布の自由度と位置。尺度は $b=\sqrt{\beta_{j,t-1}g_{j,t}/\alpha_{j,t-1}}$。\\
+p_{j,t}(y)=p(y\mid D_{t-1},M_j) & 時刻 $t$ の候補値 $y$ における事後予測密度。\\
+p_{j,t}(y_t^{(A)}) & 同じ実測値 $y_t^{(A)}$ で各モデルの予測密度を評価した値。\\
+\end{symbols}
+
+\begin{symbols}{5　ベイズ因子とメトリクスのRCAスコア}
+\rule{0pt}{3ex}\BF_t=\dfrac{p(D_{A,t}\mid D_N,M_1)}{p(D_{A,t}\mid D_N,M_0)} &
+$t$ 点までの $M_0$ に対する $M_1$ のベイズ因子。$\BF_0=1$。\\[4pt]
+\RCS_t=\log\BF_t & 時刻 $t$ のRCAスコア（自然対数）。$\RCS_0=0$。正なら $M_1$ を支持。\\
+\RCS_t-\RCS_{t-1} & 第 $t$ 点の寄与。$\log p_{1,t}(y_t^{(A)})-\log p_{0,t}(y_t^{(A)})$。\\
+\RCS_{i,t} & メトリクス $i$ の時刻 $t$ におけるRCAスコア。\\
+\RCS_i=\RCS_{i,T_A} & メトリクス $i$ の最終RCAスコア。\\
+\end{symbols}
+
+\begin{symbols}{6　サービスへの集約と順位}
+\mathcal M_s=\{i:s(i)=s\} & サービス $s$ のメトリクス集合。$s(i)$ は $i$ の所属サービス。\\
+\RCS_{s,(k),t} & 時刻 $t$ にサービス $s$ 内で $k$ 番目に大きいメトリクスのRCAスコア。\\
+K_s=\min(3,|\mathcal M_s|) & 集約する件数。対象はメトリクスが1件以上のサービス。\\
+\RCS_{s,t}=\dfrac{1}{K_s}\displaystyle\sum_{k=1}^{K_s}\RCS_{s,(k),t} & 上位 $K_s$ 件の平均。サービスの最終RCAスコアは $\RCS_s=\RCS_{s,T_A}$。\\
+\boldsymbol\pi_t=(\pi_{1,t},\ldots,\pi_{S,t}) & $\RCS_{s,t}$ の降順に並べたサービス列。$\pi_{k,t}$ は第 $k$ 位のサービス。\\
+\boldsymbol\pi=\boldsymbol\pi_{T_A} & 障害期間の最終時点でのサービス順位列。\\
+\end{symbols}
+
+\begin{symbols}{7　順位の評価}
+c,\ g_c,\ r_c & ケース番号、正解サービス、正解の最終順位（圏外は $\infty$）。\\
+K,\ \ind[\cdot] & 評価する順位の上限と指示関数（真なら $1$、偽なら $0$）。\\
+\AC K(c)=\ind[r_c\le K] & 正解が上位 $K$ 件に含まれるかを表す値。\\
+\Avg K(c)=\dfrac1K\displaystyle\sum_{k=1}^K\AC k(c) & 上位1件から上位 $K$ 件までの $\AC k(c)$ の平均。\\
+\AC K,\ \Avg K & 各指標のケース平均。マクロ平均はデータセットを等重みとする。\\
+\end{symbols}
+\end{document}
