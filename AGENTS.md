@@ -19,6 +19,9 @@
 
 - Python依存関係は `pyproject.toml` と `uv.lock` を唯一の定義として管理し、環境構築には `uv sync` を使用する。
 - Pythonコマンドは原則 `uv run ...` で実行する。causal-learn と PyTorch を使うbaselineは、先に `uv sync --group baseline` を実行する。
+- コミットメッセージは日本語にし、さらにPrefix(feat:, fix:, chore:など)をつける。
+- `git push`、PR作成、ブランチ作成、Issue作成なども、積極的に行ってよい。
+- 実行時間が長いコマンド（一括実験など）は、Codex側で実行するとトークンを消費するので、私の方で実行します。
 - 依存関係の追加は既存のライブラリで対応できるかを確認し、用途に合うグループに `uv add` で追加する。`uv.lock` は手で編集しない。
 
 ## 秘密情報の管理
