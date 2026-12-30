@@ -1,18 +1,16 @@
-# AMBER: Bayesian Residual Change Detection for Root Cause Analysis
+# AMBER によるマイクロサービスの根本原因分析
 
-AMBER は、マイクロサービスの時系列メトリクスを対象とした根本原因分析（Root Cause Analysis; RCA）手法です。正常期間で学習した自己回帰（AR）モデルの予測残差を用い、障害前後で残差分布が変化したかをベイズモデル比較によって評価します。得られたスコアから、根本原因候補をメトリクス単位またはサービス単位で順位付けします。
+AMBER は各メトリクスの自己回帰モデルが障害の前後で変化したかを逐次評価し、根本原因の候補を順位付けします。障害の発生時刻は既知とします。
 
 ## 手法の概要
 
-AMBER の処理は次の流れです。
+1. 正常期間の平均と標準偏差を使い、両期間の観測値を標準化します。
+2. 正常期間の最初の $P$ 点を初期値として、残りの観測からベイズ AR($P$) の事後分布を求めます。主実験は切片ありの AR(3) です。
+3. 係数と分散を両期間で共有する $M_0$ は正常期間の事後分布を引き継ぎます。期間ごとに別の組を持つ $M_1$ は障害期間を事前分布から始めます。
+4. 直近 $P$ 点の実測値から両モデルの1期先予測密度を求めます。実測値に対する対数予測密度の差（$M_1$ から $M_0$ を引いた値）を累積したものがRCAスコア $\mathrm{RCS}_t$ です。採点後に両モデルを更新します。
+5. 各サービスでメトリクスの上位3件（3件未満なら全件）のRCAスコアを平均し、降順に並べます。正式評価には最終時点の順位を使います。
 
-1. 既知の障害発生時刻より前を正常期間、以後を異常期間として分割する。
-2. 各メトリクスについて、正常期間だけを使って AR モデルを学習する。
-3. 正常モデルによる予測値と観測値との差から残差を計算し、正常残差を基準に標準化する。
-4. 障害前後で同一の残差分布を仮定するモデルと、異なる分布を仮定するモデルの周辺尤度を比較する。
-5. 対数 Bayes Factor を異常スコアとして、メトリクスまたはサービスを順位付けする。
-
-本研究では障害発生時刻は既知であると仮定します。障害検知や変化点推定そのものは対象外です。
+スコアはモデル変化を支持する証拠の強さを表します。因果グラフやコールグラフは推論に使いません。
 
 ## 対応データセット
 
@@ -29,7 +27,8 @@ AMBER の処理は次の流れです。
 ```text
 master-thesis/
 ├── configs/
-│   ├── amber.yaml                 # AMBER の基本設定
+│   ├── main/                      # RCAEval RE1 の主実験
+│   ├── amber.yaml                 # BARO pilot の旧設定
 │   ├── ablation/                  # アブレーション実験の設定
 │   ├── baselines/                 # 比較手法の設定
 │   └── sensitivity/               # 感度分析の設定
@@ -38,7 +37,8 @@ master-thesis/
 │   └── processed/                 # 前処理済みデータ（Git 管理対象外）
 ├── src/
 │   ├── models/
-│   │   ├── amber.py               # AMBER の実装
+│   │   ├── amber.py               # AMBER の実験・順位計算
+│   │   ├── sequential_ar.py       # 逐次ベイズ AR(P)
 │   │   ├── ablations/             # AMBER の変種
 │   │   └── baselines/             # 比較手法
 │   └── evaluation/                # 評価指標・集計処理
@@ -49,7 +49,7 @@ master-thesis/
 │   ├── run_sensitivity.sh         # 感度分析
 │   └── make_figures.sh            # 図の生成
 ├── results/
-│   ├── main/amber/                # AMBER の主要結果
+│   ├── main/rcaeval_re1/          # AMBER の主要結果
 │   ├── ablation/                  # アブレーション結果
 │   ├── baselines/                 # 比較手法の結果
 │   ├── sensitivity/               # 感度分析結果
@@ -97,9 +97,9 @@ uv run python src/runner.py --config configs/baselines/run.yaml
 
 ## 設定
 
-AMBER の標準設定は `configs/amber.yaml` に集約します。実験条件を変更する場合は、コード内の既定値を直接変更せず、目的別の YAML ファイルを編集してください。
+主実験の設定は `configs/main/rcaeval_re1_zenodo_v2.yaml` です。`model.params.ar_order` で次数、`ar_include_intercept` で切片の有無、`ar_bayes_prior` で正規逆ガンマ事前分布を指定します。別条件を試す場合は YAML をコピーし、結果を分けるため `experiment.name` も変更します。
 
-- `configs/amber.yaml`: 主要実験
+- `configs/amber.yaml` は旧 BARO pilot 用です。
 - `configs/ablation/`: AR 処理やベイズ比較などの構成要素を除いた実験
 - `configs/baselines/`: 比較手法
 - `configs/sensitivity/`: AR 次数、事前分布、分析窓などの感度分析
@@ -110,13 +110,29 @@ AMBER の標準設定は `configs/amber.yaml` に集約します。実験条件�
 
 以下のコマンドはリポジトリのルートで実行します。
 
-### AMBER の主要実験
+### AMBER の合成実験
 
 ```bash
-bash scripts/run_main.sh
+PYTHONPATH=src uv run python scripts/validate_sequential_ar.py
 ```
 
-このスクリプトでは `configs/amber.yaml` を基準に、対象データセットと評価粒度（`metric` / `service`）ごとの AMBER 実験を実行します。個別条件だけを実行したい場合は、`scripts/run_main.sh` 内の実行例と、実行プログラムの `--help` を確認してください。
+`configs/sensitivity/sequential_ar_synthetic.yaml` で生成条件と乱数シードを指定します。変化なし、ラグ係数のみ変更、分散のみ変更、水準のみ変更の4条件で同じ正常系列と乱数を使います。結果は `results/analysis/amber_sequential_ar3_synthetic/` の `summary.json` と `rcs_paths.csv` に保存します。
+
+### AMBER の主要実験
+
+RCAEval RE1 Zenodo v2 の前処理済みデータを使います。1ケースを実行する例です。
+
+```bash
+uv run python src/main.py --dataset re1_ob --fault adservice_cpu --run 1
+```
+
+3データセットの全375ケースを実行し、サービス別の順位を評価するコマンドです。
+
+```bash
+zsh scripts/run_main.sh service
+```
+
+正常・障害期間はそれぞれ最大600点です。`output.amber_diagnostics` は既定の `summary` で最終スコアと診断値を保存します。`full` では両モデルの予測値と対数予測密度、メトリクスとサービスの `rcs_path`、各時点のサービス順位 `ranking_path` も保存します。配列の先頭は障害期間の1点目です。詳細は[実験条件の記録](notes/decisions/2026-12-17_sequential_ar.md)を参照してください。
 
 ### アブレーション実験
 
@@ -206,9 +222,9 @@ bash scripts/make_figures.sh
 
 ```text
 results/
-├── main/amber/
-│   ├── metric/                    # メトリクス単位の AMBER 結果
-│   └── service/                   # サービス単位の AMBER 結果
+├── main/rcaeval_re1/amber_sequential_ar3_zenodo_v2/
+│   ├── service/                   # データセットごとのケース結果
+│   └── summary_service.json       # データセット別の評価指標
 ├── ablation/
 │   ├── no_ar/{metric,service}/
 │   └── no_bayes/{metric,service}/
@@ -244,7 +260,7 @@ results/
 
 ## 開発時の注意
 
-- 学習や標準化に異常期間の情報を混入させないでください。
+- 正常期間の学習と標準化に障害期間の情報を混入させず、各時点の予測には直前までの観測だけを使ってください。
 - 実験条件は YAML に残し、結果ファイル名またはメタデータから追跡できるようにしてください。
 - `src/models/amber.py` を AMBER の正式な実装名とし、旧名 `bayesian_residual_rca` を新しいコードや文書で使用しないでください。
 - 大容量データ、実験途中の JSON、デバッグ出力はコミットしないでください。
@@ -291,31 +307,9 @@ configs/
 
 という思想です。
 
-#### `configs/amber.yaml`
+#### `configs/main/rcaeval_re1_zenodo_v2.yaml`
 
-AMBER本体の標準設定です。例えば概念的には、
-
-```yaml
-model:
-  target: amber
-  preprocess_strategy: default
-
-evaluation:
-  granularity: service
-  k_values: [1, 3, 5]
-
-datasets:
-  - online_boutique
-  - sock_shop
-  - train_ticket
-```
-
-のような設定を保持します。つまり、AMBERの標準実験条件です。
-将来的には論文で
-
-> Unless otherwise specified, we used the configuration in `configs/amber.yaml`.
-
-と言えるような位置付けになります。
+`src/main.py`、`src/runner.py`、`src/aggregate_results.py` の既定設定です。旧 BARO pilot を再現する場合は `--config configs/amber.yaml` を指定します。
 
 ---
 
@@ -448,17 +442,16 @@ X^{(A)} = \{X(t):t\geq t_F\}
 src/
 ├── models/
 │   ├── amber.py
+│   ├── sequential_ar.py
 │   ├── ablations/
 │   └── baselines/
 ├── evaluation/
 └── ...
 ```
 
-#### `src/models/amber.py`
+#### `src/models/amber.py` と `src/models/sequential_ar.py`
 
-**提案手法AMBERそのもの**です。ここは非常に重要で、「修論の「提案手法」節と対応するコード」になります。
-
-今後は**AMBER本体の理論を変更したときだけここを変更する**くらいの感覚がよいでしょう。
+`AMBER.fit_predict` がメトリクス別の採点とサービス集約を担当します。逐次モデルの正規化、1期先予測と事後更新は `sequential_ar.py` にあります。
 
 ---
 
@@ -643,47 +636,9 @@ results/
 
 ---
 
-### 7. `results/main/amber/` ―― AMBERの正式結果
+### 7. `results/main/rcaeval_re1/` の主実験結果
 
-```text
-results/main/
-└── amber/
-    ├── metric/
-    └── service/
-```
-
-ここが、
-
-\[
-\boxed{\text{AMBERのMain Result}}
-\]
-
-です。
-
-`.gitignore` により、
-
-```text
-*.json
-```
-
-はGit管理しません。
-
-一方、
-
-```text
-.gitkeep
-```
-
-だけGit管理しています。
-
-だからcloneした直後でも、
-
-```text
-results/main/amber/metric/
-results/main/amber/service/
-```
-
-という構造は残ります。
+`amber_sequential_ar3_zenodo_v2/` に逐次モデルの結果を保存します。旧実験の `amber_zenodo_v2/` とは保存先を分けています。ケース別 JSON と集計結果は Git 管理の対象外です。
 
 ---
 
