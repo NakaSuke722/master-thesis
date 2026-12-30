@@ -15,7 +15,7 @@
 \usepackage{amsthm, bbm, bm, booktabs, float, listings, mathtools, setspace, siunitx, amssymb} 
 \usepackage{newtxtext, newtxmath} % フォントをTimes系に
 \usepackage[top=30mm,bottom=30mm,left=25mm,right=25mm]{geometry} %上下左右の余白
-\usepackage[dvipdfmx,bookmarks=true,bookmarksnumbered=true,colorlinks=true,linkcolor=black,citecolor=black,urlcolor=blue]{hyperref}
+\usepackage[dvipdfmx,hypertexnames=false,bookmarks=true,bookmarksnumbered=true,colorlinks=true,linkcolor=black,citecolor=black,urlcolor=blue]{hyperref}
 \usepackage{pxjahyper} % 日本語文字化け防止
 \setlength{\marginparwidth}{2cm}
 \usepackage[colorinlistoftodos]{todonotes} % 付箋：最終版提出時はdisableオプションをつければ消える.使用例: \todo{ここを見直す}, \todo[inline]{本文中に大きく表示}
@@ -164,6 +164,10 @@
 \input{sections/04_experiment}
 \input{sections/05_discussion}
 \input{sections/90_acknowledgement}
+
+\bibliographystyle{junsrt}
+\bibliography{../shared/ref}
+
 \input{sections/99_appendix}
 
 

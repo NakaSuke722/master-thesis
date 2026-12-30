@@ -28,3 +28,6 @@ baseline = [
     "networkx>=3.2,<4",
     "torch>=2.2,<3",
 ]
+thesis = [
+    "bibtexparser>=1.4,<2",
+]
