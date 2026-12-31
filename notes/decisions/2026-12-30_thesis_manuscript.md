@@ -1,4 +1,4 @@
-# 修士論文の執筆方針と序論の根拠
+# 修士論文の執筆方針と序論・第2節の根拠
 
 2026年12月30日、draft0 から draft5 まで段階的に作成する計画を撤回した。
 [10月13日の記録](../diary/2026-10-13.md)にある draft0 のマージとタグ付けは、以後の執筆の前提にしない。
@@ -13,6 +13,12 @@ draft0 は読者設定と問題例の参考にとどめ、[修論本文](../../p
 - [手法](../../paper/thesis/sections/03_method.tex)には説明用の図、仮定、予測分布、スコアの更新式と集約方法を、[評価実験](../../paper/thesis/sections/04_experiment.tex)には実験条件、指標、数値結果と比較上の留意点を移した。両節は加筆前のため、今回のレビュー用PDFには含めない。
 - 序論の構成は [MicroHECL 第I節](https://arxiv.org/pdf/2103.01782)と [CIRCA 第1節](https://arxiv.org/pdf/2206.05871)の問題提起から提案・貢献へ進む流れを参考にした。今回は結果を評価実験で示す。本文の折り返しと改ページは組版に任せ、段落の切れ目とページをまたぐ行をPDFで確認する。
 
+## 2027年1月1日　第2節の記号と実装の対応
+
+- [問題提起と背景](../../paper/thesis/sections/02_background.tex)は障害発生時刻が既知の事例を扱う。[記号一覧](../../paper/shared/amber_notation.tex)の第1表に合わせて、観測行列の行を時点、列をメトリクスとした。根本原因スコアは解釈と用途までを述べ、計算式と集約方法は第3節で扱う。
+- [データ分割](../../src/prepare_rcaeval_re1.py)の条件に従い、障害発生時刻と一致する観測点は障害期間に含める。両期間の添字は1から振り直す。[標準化の実装](../../src/models/sequential_ar.py)では正常期間の観測点数を分母に分散を求め、両期間に同じ平均と標準偏差を用いる。本文では欠測のない系列を扱う。
+- 表1は序論の例を具体化した説明用の系列である。正常期間の平均は200 ms、標準偏差は100 msで、標準化後に1の直後に再び1が現れる回数は正常期間で0回、障害期間で3回となる。
+
 ## 本文で採用した理論と評価
 
 - [逐次ベイズ AR の研究判断](https://github.com/NakaSuke722/master-thesis/blob/c425d2212e776772e86b8f6c550445f0d51b35e7/notes/decisions/2026-12-17_sequential_ar.md)と[実装](https://github.com/NakaSuke722/master-thesis/blob/c425d2212e776772e86b8f6c550445f0d51b35e7/src/models/sequential_ar.py)を基準とする。主実験は切片付き AR(3)。実測値から両モデルの更新前の予測密度を評価し、対数比（分子は $M_1$）を累積する。draft0 の反実仮想予測と残差の比較、ゼミ用の切片なし AR(1) は主実験の説明には使わない。
@@ -24,7 +30,9 @@ draft0 は読者設定と問題例の参考にとどめ、[修論本文](../../p
 
 | 本文での用途 | 確認箇所 |
 | --- | --- |
-| サービス間の障害の波及と異常の伝播経路の探索 | [Liu らの MicroHECL](https://arxiv.org/pdf/2103.01782) 第I、III、IV節。第III節で指標間の相関に基づく候補の評価を説明している。 |
+| マイクロサービスの機能とメッセージのやり取り | [Dragoni ら](https://arxiv.org/pdf/1606.04036#page=2) 定義2、3。[書籍掲載版](https://doi.org/10.1007/978-3-319-67425-4_12)を引用した。 |
+| 同じサービスの複数コンテナへの展開、障害の波及と伝播経路の探索 | [Liu らの MicroHECL](https://arxiv.org/pdf/2103.01782) 第I、III、IV節。第III節で指標間の相関に基づく候補の評価を説明している。 |
+| サービスとメトリクスの対応、監視記録の多変量時系列としての表現 | [Pham らの BARO](https://arxiv.org/pdf/2405.09330#page=3) 第2.1、2.2節。第2節では障害の有無や発生時刻の推定は扱わない。 |
 | 正常時と障害時を区別する変数に隣接するメトリクスの探索 | [Ikram らの RCD](https://proceedings.neurips.cc/paper_files/paper/2022/file/c9fcd02e6445c7dfbad6986abee53d0d-Paper-Conference.pdf) Algorithm 1 |
 | 親変数を条件とした分布の変化 | [Li らの CIRCA](https://arxiv.org/pdf/2206.05871) 定理3.4、第4節 |
 | 正常時と障害時の標本の比較 | [Shan らの ε-Diagnosis](https://monadyn.github.io/Papers/p3215-shan.pdf) Algorithm 1、式 (3) |
