@@ -11,6 +11,8 @@
 
 
 \usepackage{graphicx}
+\usepackage{tikz}
+\usepackage[haranoaji]{pxchfon}
 % \usepackage{xcolor}
 \usepackage{amsthm, bbm, bm, booktabs, float, listings, mathtools, setspace, siunitx, amssymb} 
 \usepackage{newtxtext, newtxmath} % フォントをTimes系に
@@ -92,7 +94,7 @@
         \vspace*{40mm}
 
         \begin{spacing}{1.2}
-            {\huge \bfseries \@title \par}
+            {\LARGE \bfseries \@title \par}
         \end{spacing}
         \vspace{40mm}
         
@@ -126,10 +128,13 @@
 % 参考文献(thebibliography環境)の見出しをChapterサイズする設定
 \makeatletter
 \renewenvironment{thebibliography}[1]{%
+    \phantomsection % 直前の節ではなく，参考文献の見出しをしおりの参照先にする
     \section*{参考文献} % 強制的にSection*（番号なし節）にする
     \addcontentsline{toc}{section}{参考文献} % 目次にも「参考文献」を追加する
   \list{\@biblabel{\@arabic\c@enumiv}}%
        {\settowidth\labelwidth{\@biblabel{#1}}%
+        \setlength{\labelsep}{0.6em}%
+        \setlength{\itemsep}{0.35\baselineskip}%
         \leftmargin\labelwidth
         \advance\leftmargin\labelsep
         \@openbib@code
@@ -153,8 +158,8 @@
 
 % 表紙情報の入力（ここを書き換える）
 \academicYear{令和8年度}
-\title{修士論文 draft0}
-\date{\today}
+\title{自己回帰モデルの逐次的ベイズ因子の比較による\\マイクロサービスにおける障害の根本原因分析}
+\date{2027年2月1日}
 \advisor{清水 泰隆}
 \affiliation{早稲田大学 基幹理工学研究科 数学応用数理専攻}
 \studentID{5125A028}
@@ -162,24 +167,24 @@
 
 \hypersetup{pageanchor=false} % 表紙と本文のpage.1重複を避ける
 \maketitle %表紙出力
-\pagenumbering{roman}
+\pagenumbering{arabic}
 \hypersetup{pageanchor=true}
 
-% draft0: 研究室内レビュー向けの骨子。根拠ファイルは99_appendix.texのコメントに集約。
-% ファイル名は既存構成を維持し、論文の表示順は以下で管理する。
+% レビュー対象の節だけを組版し，旧稿の構成案と区別する．
 \input{sections/01_intro}
-\input{sections/02_background}
-\input{sections/02_related_work}
-\input{sections/03_method}
-\input{sections/04_experiment}
-\input{sections/05_discussion}
-\input{sections/06_conclusion}
-\input{sections/90_acknowledgement}
+% \input{sections/02_background}
+% \input{sections/02_related_work}
+% \input{sections/03_method}
+% \input{sections/04_experiment}
+% \input{sections/05_discussion}
+% \input{sections/06_conclusion}
+% \input{sections/90_acknowledgement}
 
+\clearpage
 \bibliographystyle{junsrt}
 \bibliography{../shared/ref}
 
-\input{sections/99_appendix}
+% \input{sections/99_appendix}
 
 
 \end{document}
