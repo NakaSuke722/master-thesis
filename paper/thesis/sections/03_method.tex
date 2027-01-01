@@ -100,25 +100,13 @@ $\bm y_r$には定数1に続けて直前の$P$点の観測値を新しい順に�
 \end{equation}
 $M_1$では両期間のパラメータに独立な事前分布を置くため，正常期間に得た事後分布を障害期間に引き継がない．
 
-障害期間の第$t$点（$1\leq t\leq T_A$）を予測するとき，両モデルは式\eqref{eq:observation-history}の観測列$D_{t-1}$の末尾$P$点を用いる．
-これらを新しい順に並べると，式\eqref{eq:ar-vectors}の説明変数ベクトルは次のようになる．
+正常期間の最終点を$q=0$，障害期間の第1点を$q=1$として，$\tilde y_q\coloneqq y_{T_N+q}$（$q=1-T_N,\ldots,T_A$）とおく．
+障害期間の第$t$点を予測するとき，両モデルは式\eqref{eq:observation-history}の観測列$D_{t-1}$の末尾$P$点から，式\eqref{eq:ar-vectors}の説明変数ベクトルを次のように構成する．
 \begin{equation}
-    \bm y_{T_N+t}=
-    \begin{cases}
-        \bigl(1,y_{T_N}^{(N)},\ldots,y_{T_N-P+1}^{(N)}\bigr)^\top
-            & (t=1),\\[0.5em]
-        \displaystyle\Bigl(1,
-            \underbrace{y_{t-1}^{(A)},\ldots,y_1^{(A)}}_{\text{障害期間の }t-1\text{ 点}},
-            \underbrace{y_{T_N}^{(N)},\ldots,y_{T_N-P+t}^{(N)}}_{\text{正常期間の }P-t+1\text{ 点}}
-        \Bigr)^\top
-            & (2\leq t\leq P),\\[1.2em]
-        \bigl(1,y_{t-1}^{(A)},\ldots,y_{t-P}^{(A)}\bigr)^\top
-            & (t\geq P+1).
-    \end{cases}
+    \bm y_{T_N+t}=\bigl(1,\tilde y_{t-1},\ldots,\tilde y_{t-P}\bigr)^\top
+    \qquad (1\leq t\leq T_A).
     \label{eq:ar-boundary}
 \end{equation}
-第$t$点を予測する時点で，障害期間の観測値は$t-1$点得られている．
-$t-1<P$ならば，残りの$P-(t-1)$点を正常期間の末尾から取る．
 
 \subsection{パラメータの推定と1時点先予測分布}
 \label{sec:method-prediction}
