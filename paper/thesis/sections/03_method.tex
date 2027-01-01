@@ -20,14 +20,9 @@ AMBERでは，障害の前後で自己回帰モデルのパラメータを共有
             0/{(a) 応答時間の水準がほぼ変わらない例}/{114,125,110,118,132,113,108,125,112,129,119,107},
             8.05/{(b) 応答時間の水準が上昇する例}/{278,235,297,260,274,221,268,289,304,270,293,263}} {
             \begin{scope}[xshift=\offset cm]
-                \foreach \val in {100,200,300} {
-                    \draw[black!20,thin] (0.5,\val) -- (24.5,\val);
-                    \node[left] at (0.5,\val) {\val};
-                }
-                \draw[thin] (0.5,345) -- (0.5,60) -- (24.5,60);
-                \foreach \k in {1,6,12,18,24} {
-                    \draw[thin] (\k,60) -- ++(0,-8) node[below] {\k};
-                }
+                \draw[->,thin] (0.5,60) -- (24.9,60) node[midway,below=2pt] {時刻};
+                \draw[->,thin] (0.5,60) -- (0.5,351)
+                    node[midway,above=2pt,rotate=90] {メトリクスの値};
                 \draw[densely dashed,black!65] (12.5,60) -- (12.5,355)
                     node[above,text=black] {障害発生};
                 \node[normalLine] at (6.5,333) {正常期間};
@@ -47,11 +42,11 @@ AMBERでは，障害の前後で自己回帰モデルのパラメータを共有
                     \fi
                     \fill[faultLine] (\k,\val) circle[radius=1.05pt];
                 }
-                \node at (12.5,-33) {\panel};
+                \node at (12.5,-37) {\panel};
             \end{scope}
         }
     \end{tikzpicture}
-    \caption{応答時間（ms）の仮想例．横軸は観測順，破線は障害発生時刻を表す．}
+    \caption{障害発生前後の応答時間の模式図．破線は障害の発生時刻を表す．}
     \label{fig:metric-change}
 \end{figure}
 
@@ -72,17 +67,16 @@ AMBERでは，障害の前後で自己回帰モデルのパラメータを共有
     \bm z_r\coloneqq(1,y_{r-1},\ldots,y_{r-P})^\top
     \label{eq:ar-vectors}
 \end{equation}
-と定める．誤差分散を$\sigma^2>0$，パラメータの組を$\bm\psi\coloneqq(\bm\theta,\sigma^2)$とする．
-独立性を$\perp\!\!\!\perp$，平均と分散を引数にとる正規分布を$\mathcal N$と書き，誤差について
+と定める．誤差分散を$\sigma^2>0$とし，誤差について
 \begin{equation}
-    \varepsilon_r\mathrel{\perp\!\!\!\perp}(Y_1,\ldots,Y_{r-1})\mid\bm\psi,\qquad
-    \varepsilon_r\mid\bm\psi\sim\mathcal N(0,\sigma^2)
+    \varepsilon_r\mathrel{\perp\!\!\!\perp}(Y_1,\ldots,Y_{r-1})\mid(\bm\theta,\sigma^2),\qquad
+    \varepsilon_r\mid\bm\theta,\sigma^2\sim\mathcal N(0,\sigma^2)
     \label{eq:ar-innovation}
 \end{equation}
 を仮定する．ここで$\sigma^2$は式\eqref{eq:normal-moments}の標準化前の分散$\sigma_i^2$とは異なる．
 式\eqref{eq:ar-model}と式\eqref{eq:ar-innovation}より，第$r$点の条件付き分布は
 \begin{equation}
-    Y_r\mid y_1,\ldots,y_{r-1},\bm\psi
+    Y_r\mid y_1,\ldots,y_{r-1},\bm\theta,\sigma^2
     \sim\mathcal N\!\left(\bm z_r^\top\bm\theta,\sigma^2\right)
     \label{eq:ar-conditional}
 \end{equation}
@@ -91,19 +85,19 @@ AMBERでは，障害の前後で自己回帰モデルのパラメータを共有
 \subsection{障害の前後で比較する二つのモデル}
 \label{sec:method-models}
 
-正常期間と障害期間のパラメータをそれぞれ$\bm\psi_N=(\bm\theta_N,\sigma_N^2)$，$\bm\psi_A=(\bm\theta_A,\sigma_A^2)$とする．
+正常期間と障害期間のパラメータをそれぞれ$(\bm\theta_N,\sigma_N^2)$，$(\bm\theta_A,\sigma_A^2)$とする．
 両期間でパラメータを共有するモデルを$M_0$，障害発生時に切り替えるモデルを$M_1$とする．
 確率密度を$p$，両モデルに共通の事前密度を$p_{\mathrm{prior}}$と書き，次のように定める．
 \begin{equation}
     \begin{aligned}
-        M_0&:\quad \bm\psi_A=\bm\psi_N,\qquad
-            p(\bm\psi_N\mid M_0)=p_{\mathrm{prior}}(\bm\psi_N),\\
-        M_1&:\quad p(\bm\psi_N,\bm\psi_A\mid M_1)
-            =p_{\mathrm{prior}}(\bm\psi_N)\,p_{\mathrm{prior}}(\bm\psi_A)
+        M_0&:\quad (\bm\theta_A,\sigma_A^2)=(\bm\theta_N,\sigma_N^2),\qquad
+            p(\bm\theta_N,\sigma_N^2\mid M_0)=p_{\mathrm{prior}}(\bm\theta_N,\sigma_N^2),\\
+        M_1&:\quad p(\bm\theta_N,\sigma_N^2,\bm\theta_A,\sigma_A^2\mid M_1)
+            =p_{\mathrm{prior}}(\bm\theta_N,\sigma_N^2)\,p_{\mathrm{prior}}(\bm\theta_A,\sigma_A^2)
     \end{aligned}
     \label{eq:ar-models}
 \end{equation}
-$M_1$では両期間のパラメータに独立な事前分布を置くため，正常期間に得た$\bm\psi_N$の事後分布を$\bm\psi_A$に引き継がない．
+$M_1$では両期間のパラメータに独立な事前分布を置くため，正常期間に得た事後分布を障害期間に引き継がない．
 
 一方，障害期間の第$t$点を予測するとき，どちらのモデルも式\eqref{eq:observation-history}の$D_{t-1}$の末尾$P$点を参照する．
 特に最初の予測では$D_0=D_N$であるため，
@@ -111,7 +105,7 @@ $M_1$では両期間のパラメータに独立な事前分布を置くため，
     \bm z_{T_N+1}=\left(1,y_{T_N}^{(N)},\ldots,y_{T_N-P+1}^{(N)}\right)^\top
     \label{eq:ar-boundary}
 \end{equation}
-となる．表\ref{tab:ar-boundary}に主実験と同じ$P=3$の例を示す．
+となる．表\ref{tab:ar-boundary}に$P=3$の場合を示す．
 第1点の予測には正常期間末尾の3点を用い，第2点以降は新たな実測値を一つ加えるたびに最も古い1点を除く．
 
 \begin{table}[htbp]
@@ -137,14 +131,14 @@ $M_1$では両期間のパラメータに独立な事前分布を置くため，
 \subsection{パラメータの推定と1時点先予測分布}
 \label{sec:method-prediction}
 
-障害発生直後の$M_1$では，$\bm\psi_A$の推定に利用できる障害期間の観測値が少ない．
+障害発生直後の$M_1$では，$(\bm\theta_A,\sigma_A^2)$の推定に利用できる障害期間の観測値が少ない．
 そこで，係数と誤差分散の推定に伴う不確かさを予測に反映するため，式\eqref{eq:ar-conditional}の条件付き密度をパラメータの分布に関して積分する．
 
 $(P+1)$次元正規分布を$\mathcal N_{P+1}$，形状$\alpha>0$，尺度$\beta>0$の逆ガンマ分布を$\mathrm{IG}(\alpha,\beta)$と書く．
 $\sigma^2$を与えたときの$\bm\theta$の平均を$\bm m$，共分散行列を$\sigma^2\bm V$とし，$\bm V$は$(P+1)$次の正定値対称行列とする．
-$\bm\eta\coloneqq(\bm m,\bm V,\alpha,\beta)$をパラメータとする正規逆ガンマ分布$\mathrm{NIG}(\bm\eta)$を次のように定める~\cite{RamirezHassan2026Econometrics}．
+$\bm\eta\coloneqq(\bm m,\bm V,\alpha,\beta)$をハイパーパラメータとする正規逆ガンマ分布$\mathrm{NIG}(\bm\eta)$を次のように定める~\cite{RamirezHassan2026Econometrics}．
 \begin{equation}
-    \bm\psi\sim\mathrm{NIG}(\bm\eta)
+    (\bm\theta,\sigma^2)\sim\mathrm{NIG}(\bm\eta)
     \quad\Longleftrightarrow\quad
     \begin{cases}
         \bm\theta\mid\sigma^2\sim\mathcal N_{P+1}(\bm m,\sigma^2\bm V),\\
@@ -152,7 +146,6 @@ $\bm\eta\coloneqq(\bm m,\bm V,\alpha,\beta)$をパラメータとする正規逆
     \end{cases}
     \label{eq:ar-nig}
 \end{equation}
-以下，分布の記号に縦線を用いるときはその左側の値における密度を表す．
 ガンマ関数を$\Gamma$と書くと，逆ガンマ分布の密度は
 \begin{equation}
     \mathrm{IG}(\sigma^2\mid\alpha,\beta)
@@ -161,75 +154,72 @@ $\bm\eta\coloneqq(\bm m,\bm V,\alpha,\beta)$をパラメータとする正規逆
     \qquad(\sigma^2>0)
     \label{eq:ar-ig}
 \end{equation}
-である．事前分布のパラメータを$\bm\eta_{\mathrm{prior}}$，$(P+1)$次元の零ベクトルを$\bm 0$，対角行列を$\operatorname{diag}$と書く．主実験では
+である．事前分布のハイパーパラメータを$\bm\eta_{\mathrm{prior}}$とし，式\eqref{eq:ar-models}の事前密度を
 \begin{equation}
-    \begin{aligned}
-        \bm\eta_{\mathrm{prior}}
-          &\coloneqq\Bigl(\bm 0,\ \operatorname{diag}(100,\underbrace{1,\ldots,1}_{P\text{個}}),\ 2,\ 1\Bigr),\\
-        p_{\mathrm{prior}}(\bm\psi)&\coloneqq\mathrm{NIG}(\bm\psi\mid\bm\eta_{\mathrm{prior}})
-    \end{aligned}
+    p_{\mathrm{prior}}(\bm\theta,\sigma^2)
+    \coloneqq\mathrm{NIG}(\bm\theta,\sigma^2\mid\bm\eta_{\mathrm{prior}})
     \label{eq:ar-prior}
 \end{equation}
 とする．
 
-正常期間の先頭$P$点を初期値として与え，残る$T_N-P$点で$\bm\psi_N$を推定する．
-正常期間の事後分布を定めるパラメータを$\bm\eta_N$とする．
+正常期間の先頭$P$点を初期値として与え，残る$T_N-P$点で$(\bm\theta_N,\sigma_N^2)$を推定する．
+正常期間の事後分布のハイパーパラメータを$\bm\eta_N$とする．
 式\eqref{eq:ar-nig}の事前分布は式\eqref{eq:ar-conditional}の尤度に対して共役であるため，
 \begin{equation}
     \begin{aligned}
-        p(\bm\psi_N\mid D_N)
-        &\propto p_{\mathrm{prior}}(\bm\psi_N)
+        p(\bm\theta_N,\sigma_N^2\mid D_N)
+        &\propto p_{\mathrm{prior}}(\bm\theta_N,\sigma_N^2)
           \prod_{r=P+1}^{T_N}\mathcal N(y_r\mid\bm z_r^\top\bm\theta_N,\sigma_N^2),\\
-        \bm\psi_N\mid D_N&\sim\mathrm{NIG}(\bm\eta_N)
+        (\bm\theta_N,\sigma_N^2)\mid D_N&\sim\mathrm{NIG}(\bm\eta_N)
     \end{aligned}
     \label{eq:ar-normal-posterior}
 \end{equation}
-となる．モデルの添字を$j\in\{0,1\}$とし，障害期間の第$t$点までを観測した後のパラメータを$\bm\eta_{j,t}\coloneqq(\bm m_{j,t},\bm V_{j,t},\alpha_{j,t},\beta_{j,t})$と書く．
-式\eqref{eq:ar-models}と$D_0=D_N$より，
+となる．$\bm\eta_N$は$\bm\eta_{\mathrm{prior}}$を初期値として，第$P+1$点から第$T_N$点まで後述の更新式\eqref{eq:ar-update}を適用することで求められる．
+
+モデルを表す添字を$j\in\{0,1\}$とし，障害期間の第$t$点までを観測した後のハイパーパラメータを$\bm\eta_{j,t}$と書く．
+式\eqref{eq:ar-models}と$D_0=D_N$より，両モデルの事後分布と初期値は次のように表される．
 \begin{equation}
     \begin{aligned}
-        \bm\psi_A\mid D_t,M_j &\sim\mathrm{NIG}(\bm\eta_{j,t})
+        \bm\eta_{j,t}&\coloneqq(\bm m_{j,t},\bm V_{j,t},\alpha_{j,t},\beta_{j,t}),\\
+        (\bm\theta_A,\sigma_A^2)\mid D_t,M_j &\sim\mathrm{NIG}(\bm\eta_{j,t})
             \qquad (t=0,\ldots,T_A),\\
         \bm\eta_{0,0}&=\bm\eta_N,\qquad
         \bm\eta_{1,0}=\bm\eta_{\mathrm{prior}}
     \end{aligned}
     \label{eq:ar-initialization}
 \end{equation}
-を得る．
 
-$D_{t-1}$に基づく1時点先の予測平均を$\widehat y_{j,t\mid t-1}$，係数の不確かさによる分散の拡大率を$g_{j,t}$とする．
-補助ベクトル$\bm v_{j,t}$を用いて，
+$D_{t-1}$に基づく1時点先予測分布の位置$\widehat y_{j,t\mid t-1}$と分散の拡大率$g_{j,t}$を，補助ベクトル$\bm v_{j,t}$を用いて次のように定める．
 \begin{equation}
     \begin{aligned}
         \widehat y_{j,t\mid t-1}&\coloneqq\bm z_{T_N+t}^\top\bm m_{j,t-1},\\
-        \bm v_{j,t}&\coloneqq\bm V_{j,t-1}\bm z_{T_N+t},\qquad
-        g_{j,t}\coloneqq 1+\bm z_{T_N+t}^\top\bm v_{j,t}
+        \bm v_{j,t}&\coloneqq\bm V_{j,t-1}\bm z_{T_N+t},\\
+        g_{j,t}&\coloneqq 1+\bm z_{T_N+t}^\top\bm v_{j,t}
     \end{aligned}
     \label{eq:ar-predictive-moments}
 \end{equation}
-と定める．第$t$点がとりうる値を$y$とする．
-式\eqref{eq:ar-conditional}の密度を式\eqref{eq:ar-initialization}の下で$\bm\theta_A$，$\sigma_A^2$の順に積分すると，1時点先予測密度は
+式\eqref{eq:ar-conditional}の条件付き密度を$\bm\eta_{j,t-1}$で定まる分布に関して積分すると，新たな観測値$y_t^{(A)}$における1時点先予測密度は
 \begin{equation}
     \begin{aligned}
-        &p(y\mid D_{t-1},M_j)\\
+        &p(y_t^{(A)}\mid D_{t-1},M_j)\\
         &\quad=\int_0^\infty\!\int_{\mathbb R^{P+1}}
-          \mathcal N(y\mid\bm z_{T_N+t}^\top\bm\theta_A,\sigma_A^2)\,
-          p(\bm\psi_A\mid D_{t-1},M_j)\,d\bm\theta_A\,d\sigma_A^2\\
+          \mathcal N(y_t^{(A)}\mid\bm z_{T_N+t}^\top\bm\theta_A,\sigma_A^2)\,
+          p(\bm\theta_A,\sigma_A^2\mid D_{t-1},M_j)\,d\bm\theta_A\,d\sigma_A^2\\
         &\quad=\int_0^\infty
-          \mathcal N(y\mid\widehat y_{j,t\mid t-1},\sigma_A^2g_{j,t})\,
+          \mathcal N(y_t^{(A)}\mid\widehat y_{j,t\mid t-1},\sigma_A^2g_{j,t})\,
           \mathrm{IG}(\sigma_A^2\mid\alpha_{j,t-1},\beta_{j,t-1})\,d\sigma_A^2\\
         &\quad=\frac{\Gamma(\alpha_{j,t-1}+1/2)}
                  {\Gamma(\alpha_{j,t-1})\sqrt{2\pi\beta_{j,t-1}g_{j,t}}}
-          \left(1+\frac{(y-\widehat y_{j,t\mid t-1})^2}
+          \left(1+\frac{(y_t^{(A)}-\widehat y_{j,t\mid t-1})^2}
                             {2\beta_{j,t-1}g_{j,t}}\right)^{-(\alpha_{j,t-1}+1/2)}
     \end{aligned}
     \label{eq:ar-predictive}
 \end{equation}
 となる．これは自由度$2\alpha_{j,t-1}$，位置$\widehat y_{j,t\mid t-1}$，尺度$\sqrt{\beta_{j,t-1}g_{j,t}/\alpha_{j,t-1}}$のStudentの$t$分布の密度である~\cite{RamirezHassan2026Econometrics}．
 
-両モデルの予測密度を実測値$y_t^{(A)}$で評価した後に，同じ実測値を用いて$\bm\eta_{j,t-1}$を$\bm\eta_{j,t}$に更新する．
+両モデルで式\eqref{eq:ar-predictive}を評価した後，同じ観測値$y_t^{(A)}$を用いて$\bm\eta_{j,t-1}$を$\bm\eta_{j,t}$に更新する．
 予測誤差を$e_{j,t}\coloneqq y_t^{(A)}-\widehat y_{j,t\mid t-1}$とする．
-第$t$点の尤度と更新前の密度$p(\bm\psi_A\mid D_{t-1},M_j)$を掛け，指数部の$\bm\theta_A$に関する二次式を平方完成すると，
+第$t$点の尤度と更新前の密度$p(\bm\theta_A,\sigma_A^2\mid D_{t-1},M_j)$を掛け，指数部の$\bm\theta_A$に関する二次式を平方完成すると，
 \begin{equation}
     \begin{aligned}
         &(y_t^{(A)}-\bm z_{T_N+t}^\top\bm\theta_A)^2
@@ -251,15 +241,16 @@ $D_{t-1}$に基づく1時点先の予測平均を$\widehat y_{j,t\mid t-1}$，�
 \end{equation}
 を得る．式\eqref{eq:ar-precision}を$\bm m_{j,t}$と$\bm V_{j,t}$について解き，式\eqref{eq:ar-square}の定数項と尤度の因子$(\sigma_A^2)^{-1/2}$を式\eqref{eq:ar-ig}に対応させると，更新式は次のようになる．
 \begin{equation}
+    \left\{
     \begin{aligned}
-        \bm m_{j,t}&=\bm m_{j,t-1}+\frac{\bm v_{j,t}e_{j,t}}{g_{j,t}},&
-        \bm V_{j,t}&=\bm V_{j,t-1}-\frac{\bm v_{j,t}\bm v_{j,t}^\top}{g_{j,t}},\\
-        \alpha_{j,t}&=\alpha_{j,t-1}+\frac{1}{2},&
+        \bm m_{j,t}&=\bm m_{j,t-1}+\frac{\bm v_{j,t}e_{j,t}}{g_{j,t}},\\[.4em]
+        \bm V_{j,t}&=\bm V_{j,t-1}-\frac{\bm v_{j,t}\bm v_{j,t}^\top}{g_{j,t}},\\[.4em]
+        \alpha_{j,t}&=\alpha_{j,t-1}+\frac{1}{2},\\[.4em]
         \beta_{j,t}&=\beta_{j,t-1}+\frac{e_{j,t}^2}{2g_{j,t}}
     \end{aligned}
+    \right.
     \label{eq:ar-update}
 \end{equation}
-正常期間の$\bm\eta_N$も，$\bm\eta_{\mathrm{prior}}$を初期値として，第$P+1$点から第$T_N$点まで同じ更新を繰り返すことで求められる．
 
 \subsection{逐次的ベイズ因子と根本原因スコア}
 \label{sec:method-bf}
@@ -278,21 +269,21 @@ $\mathcal D$の周辺尤度を$p(\mathcal D\mid M_j)$，$M_0$に対する$M_1$�
 \end{equation}
 と定める．
 
-AMBERでは$D_N$を共通の条件とし，式\eqref{eq:ar-initialization}の$p(\bm\psi_A\mid D_N,M_j)$を障害期間の事前密度とする．
+AMBERでは$D_N$を共通の条件とし，式\eqref{eq:ar-initialization}の$p(\bm\theta_A,\sigma_A^2\mid D_N,M_j)$を障害期間の事前密度とする．
 $D_{A,t}$の条件付き周辺尤度と第$t$点までのベイズ因子$\mathrm{BF}_t$はそれぞれ
 \begin{equation}
     \begin{aligned}
-        p(D_{A,t}\mid D_N,M_j)
-        &=\int p(D_{A,t}\mid D_N,\bm\psi_A,M_j)\,
-               p(\bm\psi_A\mid D_N,M_j)\,d\bm\psi_A,\\
-        \mathrm{BF}_t&\coloneqq
-        \frac{p(D_{A,t}\mid D_N,M_1)}{p(D_{A,t}\mid D_N,M_0)}
+        &p(D_{A,t}\mid D_N,M_j)\\
+        &\quad=\int_0^\infty\!\int_{\mathbb R^{P+1}}
+          p(D_{A,t}\mid D_N,\bm\theta_A,\sigma_A^2,M_j)\,
+          p(\bm\theta_A,\sigma_A^2\mid D_N,M_j)\,d\bm\theta_A\,d\sigma_A^2,\\
+        &\mathrm{BF}_t\coloneqq
+          \frac{p(D_{A,t}\mid D_N,M_1)}{p(D_{A,t}\mid D_N,M_0)}
     \end{aligned}
     \label{eq:conditional-bayes-factor}
 \end{equation}
 で与えられる．$\mathrm{BF}_t>1$のときはパラメータを切り替える$M_1$が，$\mathrm{BF}_t<1$のときはパラメータを共有する$M_0$が支持される．
 
-障害期間の観測点を表す添字を$h=1,\ldots,t$とする．
 式\eqref{eq:observation-history}の$D_{h-1}=(D_N,D_{A,h-1})$を用いて同時密度を観測順に分解すると，
 \begin{equation}
     \begin{aligned}
@@ -302,7 +293,7 @@ $D_{A,t}$の条件付き周辺尤度と第$t$点までのベイズ因子$\mathrm
     \end{aligned}
     \label{eq:predictive-product}
 \end{equation}
-となる．各因子は式\eqref{eq:ar-predictive}の1時点先予測密度を実測値で評価した値である．
+となる．各因子は式\eqref{eq:ar-predictive}の1時点先予測密度である．
 式\eqref{eq:predictive-product}を式\eqref{eq:conditional-bayes-factor}に代入し，第$t$点の寄与を取り出すと，
 \begin{equation}
     \mathrm{BF}_0=1,\qquad
@@ -329,10 +320,8 @@ $D_{A,t}$の条件付き周辺尤度と第$t$点までのベイズ因子$\mathrm
     \label{eq:rcs-update}
 \end{equation}
 実測値に対して$M_1$の方が高い予測密度を与えるとスコアは増加し，逆の場合は減少する．
-
-図\ref{fig:metric-change}の各系列を式\eqref{eq:metric-standardization}で標準化し，次数を$P=3$，事前分布を式\eqref{eq:ar-prior}のように設定する．
-障害期間の12点を観測した時点で，(a)では$\mathrm{RCS}_{12}\simeq-2.17$となり$M_0$が，(b)では$\mathrm{RCS}_{12}\simeq20.46$となり$M_1$が支持される．
-ただし$M_1$では自己回帰係数に加えて切片と誤差分散も期間ごとに推定するため，RCSだけからどのパラメータが変化したかを特定することはできない．
+図\ref{fig:metric-change}(b)のように応答時間の水準が変化した場合も，$M_1$が支持されうる．
+$M_1$では自己回帰係数に加えて切片と誤差分散も期間ごとに推定するため，RCSだけからどのパラメータが変化したかを特定することはできない．
 
 \subsection{サービス単位の集約と根本原因の順位付け}
 \label{sec:method-aggregation}
@@ -360,4 +349,3 @@ $D_{A,t}$の条件付き周辺尤度と第$t$点までのベイズ因子$\mathrm
 を満たす順位列$\bm\pi=(\pi_1,\ldots,\pi_S)$を出力する．同点の場合はサービス名の昇順とする．
 この順位付けは，原因サービスのメトリクスが障害の波及先よりも強く$M_1$を支持するという仮説に基づく．
 図\ref{fig:service-metrics}の例で在庫サービスの遅延が注文サービスに波及し，注文サービスのスコアが在庫サービスのスコアを上回れば，波及先が原因サービスよりも上位になる．
-次節では，原因サービスをどの程度上位に挙げられるかを数値実験で検討する．
