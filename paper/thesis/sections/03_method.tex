@@ -100,13 +100,21 @@ $\bm y_r$には定数1に続けて直前の$P$点の観測値を新しい順に�
 \end{equation}
 $M_1$では両期間のパラメータに独立な事前分布を置くため，正常期間に得た事後分布を障害期間に引き継がない．
 
-正常期間の最終点を$q=0$，障害期間の第1点を$q=1$として，$\tilde y_q\coloneqq y_{T_N+q}$（$q=1-T_N,\ldots,T_A$）とおく．
-障害期間の第$t$点を予測するとき，両モデルは式\eqref{eq:observation-history}の観測列$D_{t-1}$の末尾$P$点から，式\eqref{eq:ar-vectors}の説明変数ベクトルを次のように構成する．
+両モデルとも，正常期間と障害期間を通じて各時点の直前$P$点を説明変数として用いる．
+正常期間の最終点を$q=0$として$\tilde y_q\coloneqq y_{T_N+q}$（$q=1-T_N,\ldots,T_A$）とおくと，式\eqref{eq:observation-history}の観測列と式\eqref{eq:ar-vectors}の説明変数ベクトルは次式で表される．
 \begin{equation}
-    \bm y_{T_N+t}=\bigl(1,\tilde y_{t-1},\ldots,\tilde y_{t-P}\bigr)^\top
-    \qquad (1\leq t\leq T_A).
+    \begin{aligned}
+        D_{T_A} &=(D_N,D_{A,T_A})
+            =\bigl(\tilde y_{1-T_N},\ldots,\tilde y_0,\tilde y_1,\ldots,\tilde y_{T_A}\bigr),\\
+        \bm y_{T_N+q} &=\bigl(1,\tilde y_{q-1},\ldots,\tilde y_{q-P}\bigr)^\top
+            \qquad (P+1-T_N\leq q\leq T_A).
+    \end{aligned}
     \label{eq:ar-boundary}
 \end{equation}
+正常期間（$q\leq 0$）では，$\bm y_{T_N+q}$と$\tilde y_q$の組を用いて$(\bm\theta_N,\sigma_N^2)$を推定する．
+障害期間の第$t$点は$q=t$に対応し，両モデルは$\bm y_{T_N+t}$を用いて$\tilde y_t=y_t^{(A)}$を予測する．
+最初の予測（$t=1$）では，両モデルとも正常期間の末尾$P$点を参照する．
+このとき，$M_0$は正常期間に得た事後分布に基づいて予測し，$M_1$は式\eqref{eq:ar-models}の事前分布に基づいて予測する．
 
 \subsection{パラメータの推定と1時点先予測分布}
 \label{sec:method-prediction}
