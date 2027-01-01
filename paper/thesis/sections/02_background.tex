@@ -138,6 +138,21 @@ $S$個のサービスと$M$個のメトリクスにそれぞれ番号を付け�
     \end{tabular}
 \end{table}
 
+一つのメトリクスに着目するときは，式\eqref{eq:metric-standardization}の添字$i$を省く．
+$1\leq t\leq T_A$に対し，標準化後の観測列を次のように定める．
+\begin{equation}
+    \begin{gathered}
+        D_N \coloneqq \left(y_1^{(N)},\ldots,y_{T_N}^{(N)}\right),\qquad
+        D_{A,t} \coloneqq \left(y_1^{(A)},\ldots,y_t^{(A)}\right),\\
+        D_t \coloneqq (D_N,D_{A,t})
+            = \left(y_1^{(N)},\ldots,y_{T_N}^{(N)},y_1^{(A)},\ldots,y_t^{(A)}\right) .
+    \end{gathered}
+    \label{eq:observation-history}
+\end{equation}
+ここで$D_N$は正常期間の全観測値，$D_{A,t}$は障害期間の先頭$t$点を表す．
+両者をこの順に連結した$D_t$は長さ$T_N+t$の観測列である．
+$t=0$では$D_{A,0}$を空列とし，$D_0=D_N$とする．
+
 \subsection{根本原因スコアの役割}
 \label{sec:root-cause-ranking}
 
