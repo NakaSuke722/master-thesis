@@ -1,73 +1,344 @@
-\section{逐次的ベイズ因子に基づく根本原因の順位付け}
+\section{提案手法}
 \label{sec:method}
 
-\subsection{観測順序と自己回帰モデル}
+\subsection{自己回帰モデル}
+\label{sec:method-ar}
 
-図\ref{fig:metric-order}に序論で述べた応答時間の例を示す．
-正常時と障害時のいずれも100\,msと300\,msが4回ずつ現れる．
-しかし，300\,msの直後に再び300\,msを観測する回数は，(a)では0回，(b)では3回である．
-この違いを捉えるため，直近の観測値を与えたときの次の値の条件付き分布に着目する．
+AMBERでは，障害の前後で自己回帰モデルのパラメータを共有する場合と，障害発生時に切り替える場合を比較する．
+各メトリクスについて，どちらのモデルが障害発生後の観測列をよりよく説明するかを予測密度の比に基づいて評価する．
+図\ref{fig:metric-change}に，正常期間の観測列が同一である二つの応答時間の時系列を示す．
+障害発生後，(a)では応答時間がほぼ同じ水準で推移するのに対し，(b)では増加する．
+一方，序論の例のように，平均や分散が変わらなくても長い応答時間が連続するようになる場合がある．
+こうした観測順序の違いも捉えるため，直近の観測値を与えたときの次の観測値の条件付き分布をモデル化する．
 
 \begin{figure}[htbp]
     \centering
-    \begin{tikzpicture}[x=0.72cm,y=0.75cm,font=\small]
-        \foreach \offset/\series/\observations in {
-            0/{(a) 正常時の例}/{1,3,1,3,1,3,1,3},
-            11/{(b) 障害時の例}/{1,1,1,1,3,3,3,3}} {
-            \begin{scope}[xshift=\offset*0.72cm]
-                \draw[thin] (0.5,3.5) -- (0.5,0.5) -- (8.5,0.5);
-                \foreach \v in {1,2,3} {
-                    \draw[black!30,thin] (0.5,\v) -- (8.5,\v);
-                    \node[left] at (0.5,\v) {\v00};
-                }
-                \foreach \v [count=\k,remember=\v as \previous (initially 0)] in \observations {
-                    \node[below] at (\k,0.5) {\k};
+    \begin{tikzpicture}[x=0.248cm,y=0.0095cm,font=\footnotesize]
+        \definecolor{normalLine}{RGB}{26,90,157}
+        \definecolor{faultLine}{RGB}{180,53,31}
+        \foreach \offset/\panel/\after in {
+            0/{(a) 障害発生の前後で推移がほぼ変わらない例}/{114,125,110,118,132,113,108,125,112,129,119,107},
+            8.05/{(b) 障害発生の前後で推移が大きく変化する例}/{278,235,297,260,274,221,268,289,304,270,293,263}} {
+            \begin{scope}[xshift=\offset cm]
+                \draw[->,thin] (0.5,60) -- (24.9,60) node[midway,below=2pt] {時刻};
+                \draw[->,thin] (0.5,60) -- (0.5,351)
+                    node[midway,above=2pt,rotate=90] {メトリクスの値};
+                \draw[densely dashed,black!65] (12.5,60) -- (12.5,355)
+                    node[above,text=black] {障害発生};
+                \node[normalLine] at (6.5,333) {正常期間};
+                \node[faultLine] at (18.5,333) {障害期間};
+                \foreach \val [count=\k,remember=\val as \prev (initially 0)]
+                    in {109,124,107,135,113,120,101,119,110,117,105,121} {
                     \ifnum\k>1
-                        \draw[thick] (\k-1,\previous) -- (\k,\v);
+                        \draw[normalLine,thick] (\k-1,\prev) -- (\k,\val);
                     \fi
-                    \fill (\k,\v) circle (1.6pt);
+                    \fill[normalLine] (\k,\val) circle[radius=1.05pt];
                 }
-                \node at (4.5,-0.55) {\series};
+                \foreach \val [count=\k from 13,remember=\val as \prev (initially 121)] in \after {
+                    \ifnum\k=13
+                        \draw[black!55,thick] (\k-1,\prev) -- (\k,\val);
+                    \else
+                        \draw[faultLine,thick] (\k-1,\prev) -- (\k,\val);
+                    \fi
+                    \fill[faultLine] (\k,\val) circle[radius=1.05pt];
+                }
+                \node at (12.5,-37) {\panel};
             \end{scope}
         }
     \end{tikzpicture}
-    \caption{観測順序だけが異なる応答時間の仮想例．横軸は観測順，縦軸は応答時間（ms）を表す．}
-    \label{fig:metric-order}
+    \caption{障害発生前後の応答時間の模式図．破線は障害の発生時刻を表す．}
+    \label{fig:metric-change}
 \end{figure}
 
-式\eqref{eq:metric-standardization}で標準化した各系列に自己回帰（autoregressive，以下AR）モデルを当てはめる．
-このモデルでは直近の観測値の線形結合に切片と誤差を加えて次の値を表す．
-以下では，障害の前後でARモデルのパラメータを共有するかどうかに応じて二つのモデルを定める．
-
-モデル$M_0$では，切片，自己回帰係数および誤差分散を両期間で共有し，正常期間のデータから得た事後分布を障害期間に引き継ぐ．
-モデル$M_1$では，期間ごとに別のパラメータを設け，同じ事前分布を独立に置く．
-したがって，$M_1$は障害期間のパラメータの推定を事前分布から始める．
-両モデルは共通の実測値から次の値を予測する．障害期間の最初の予測には正常期間末尾の実測値を使う．
-
-\subsection{予測密度の比較とサービスへの集約}
-
-一つのメトリクスに着目し，欠測のない場合を考える．
-障害期間の第$t$点を予測する際には，その直前までの観測列$D_{t-1}$（式\eqref{eq:observation-history}）を用いる．
-モデル$M_j$（$j=0,1$）の1期先予測密度を$p_{j,t}(y)=p(y\mid D_{t-1},M_j)$とする．
-パラメータを与えた下で誤差は互いに独立で，平均0の正規分布に従うと仮定する．
-パラメータに正規逆ガンマ事前分布を置くと，予測分布はStudentの$t$分布となる．
-この分布は，観測値のばらつきとパラメータの推定に伴う不確かさの両方を反映する．
-
-同じ実測値で予測密度を評価し，メトリクスの根本原因スコア$\mathrm{RCS}_t$を次式で定める．
+式\eqref{eq:metric-standardization}で標準化した一つのメトリクスに着目し，式\eqref{eq:observation-history}と同様に添字$i$を省く．
+全期間を通じた第$r$点の値を表す確率変数を$Y_r$，その実現値を$y_r$とする．
+正常期間では$y_r=y_r^{(N)}$，障害期間では$y_r=y_{r-T_N}^{(A)}$である．
+予測に用いる直近の観測点数を次数$P$とし，$1\leq P<T_N$を満たす整数とする．
+切片を$c$，$\ell$時点前（$\ell=1,\ldots,P$）の値に掛かる自己回帰係数を$\phi_\ell$とする．
+係数ベクトルを$\bm\theta$，第$r$点の予測に用いる説明変数ベクトルを$\bm y_r$とする．
+$\bm y_r$には定数1に続けて直前の$P$点の観測値を新しい順に並べる．
 \begin{equation}
-    \mathrm{RCS}_0=0,\qquad
-    \mathrm{RCS}_t
-    =\mathrm{RCS}_{t-1}
-    +\log\frac{p_{1,t}(y_t^{(A)})}{p_{0,t}(y_t^{(A)})}
-    \quad (t=1,\ldots,T_A) .
+    \bm\theta\coloneqq(c,\phi_1,\ldots,\phi_P)^\top,\qquad
+    \bm y_r\coloneqq(1,y_{r-1},\ldots,y_{r-P})^\top.
+    \label{eq:ar-vectors}
+\end{equation}
+第$r$点の誤差を$\varepsilon_r$とする．過去の観測値$y_1,\ldots,y_{r-1}$を与えたとき，
+次数$P$の自己回帰モデル（以下AR$(P)$モデル）は次式で与えられる~\cite{Hyndman2021Forecasting}．
+\begin{equation}
+    Y_r=\bm y_r^\top\bm\theta+\varepsilon_r
+    \qquad (r=P+1,\ldots,T).
+    \label{eq:ar-model}
+\end{equation}
+誤差について次の仮定を置く．
+\begin{equation}
+    \varepsilon_r\mathrel{\perp\!\!\!\perp}(Y_1,\ldots,Y_{r-1})\mid(\bm\theta,\sigma^2),\qquad
+    \varepsilon_r\mid\bm\theta,\sigma^2\sim\mathcal N(0,\sigma^2), \qquad \sigma^2>0.
+    \label{eq:ar-innovation}
+\end{equation}
+ここで$\sigma^2$は式\eqref{eq:normal-moments}の標準化前の分散$\sigma_i^2$とは異なる．
+式\eqref{eq:ar-model}と式\eqref{eq:ar-innovation}より，第$r$点の条件付き分布は次式で与えられる．
+\begin{equation}
+    Y_r\mid y_1,\ldots,y_{r-1},\bm\theta,\sigma^2
+    \sim\mathcal N\!\left(\bm y_r^\top\bm\theta,\sigma^2\right).
+    \label{eq:ar-conditional}
+\end{equation}
+
+\subsection{障害の前後で比較する二つのモデル}
+\label{sec:method-models}
+
+正常期間と障害期間のパラメータをそれぞれ$(\bm\theta_N,\sigma_N^2)$，$(\bm\theta_A,\sigma_A^2)$とする．
+両期間でパラメータを共有するモデルを$M_0$，障害発生時に切り替えるモデルを$M_1$とする．
+両モデルに共通の事前密度を$p_{\mathrm{prior}}$と書き，次のように定める．
+\begin{equation}
+    \begin{aligned}
+        M_0&:\quad
+            p(\bm\theta_N,\sigma_N^2\mid M_0)=p_{\mathrm{prior}}(\bm\theta_N,\sigma_N^2),\qquad
+            (\bm\theta_A,\sigma_A^2)=(\bm\theta_N,\sigma_N^2)\\
+        M_1&:\quad p(\bm\theta_N,\sigma_N^2,\bm\theta_A,\sigma_A^2\mid M_1)
+            =p_{\mathrm{prior}}(\bm\theta_N,\sigma_N^2)\,p_{\mathrm{prior}}(\bm\theta_A,\sigma_A^2).
+    \end{aligned}
+    \label{eq:ar-models}
+\end{equation}
+$M_1$では両期間のパラメータに独立な事前分布を置くため，正常期間に得た事後分布を障害期間に引き継がない．
+両モデルとも，正常期間と障害期間を通じて各時点の直前$P$点を説明変数として用いる．
+最初の予測（$t=1$）では，両モデルとも正常期間の末尾$P$点を参照する．
+
+\subsection{パラメータの推定と1時点先予測分布}
+\label{sec:method-prediction}
+
+障害発生直後の$M_1$では，$(\bm\theta_A,\sigma_A^2)$の推定に利用できる障害期間の観測値が少ない．
+そこで，係数と誤差分散の推定に伴う不確実性を予測に反映するため，式\eqref{eq:ar-conditional}の条件付き密度をパラメータの分布に関して積分する．
+$(P+1)$次元正規分布を$\mathcal N_{P+1}$，形状$\alpha>0$，尺度$\beta>0$の逆ガンマ分布を$\mathrm{IG}(\alpha,\beta)$と書く．
+$\bm\theta\mid \sigma^2$の平均を$\bm m$，共分散行列を$\sigma^2\bm V$とし，$\bm V$は$(P+1)$次の正定値対称行列とする．
+$\bm\eta\coloneqq(\bm m,\bm V,\alpha,\beta)$をハイパーパラメータとする正規逆ガンマ分布$\mathrm{NIG}(\bm\eta)$を次のように定める~\cite{RamirezHassan2026Econometrics}．
+\begin{equation}
+    (\bm\theta,\sigma^2)\sim\mathrm{NIG}(\bm\eta)
+    \quad\Longleftrightarrow\quad
+    \begin{cases}
+        \bm\theta\mid\sigma^2\sim\mathcal N_{P+1}(\bm m,\sigma^2\bm V),\\
+        \sigma^2\sim\mathrm{IG}(\alpha,\beta).
+    \end{cases}
+    \label{eq:ar-nig}
+\end{equation}
+ガンマ関数を$\Gamma$と書くと，逆ガンマ分布の密度は次式で表される．
+\begin{equation}
+    \mathrm{IG}(\sigma^2\mid\alpha,\beta)
+    =\frac{\beta^\alpha}{\Gamma(\alpha)}(\sigma^2)^{-\alpha-1}
+      \exp\!\left(-\frac{\beta}{\sigma^2}\right)
+    \qquad(\sigma^2>0).
+    \label{eq:ar-ig}
+\end{equation}
+事前分布のハイパーパラメータを$\bm\eta_{\mathrm{prior}}$とし，式\eqref{eq:ar-models}の事前密度を次式で定める．
+\begin{equation}
+    p_{\mathrm{prior}}(\bm\theta,\sigma^2)
+    \coloneqq\mathrm{NIG}(\bm\theta,\sigma^2\mid\bm\eta_{\mathrm{prior}}).
+    \label{eq:ar-prior}
+\end{equation}
+正常期間の先頭$P$点を初期値として与え，残る$T_N-P$点で$(\bm\theta_N,\sigma_N^2)$を推定する．
+正常期間の事後分布のハイパーパラメータを$\bm\eta_N$とする．
+式\eqref{eq:ar-nig}の事前分布は式\eqref{eq:ar-conditional}の尤度に対して共役であるため，事後分布も正規逆ガンマ分布となる．
+\begin{equation}
+    \begin{aligned}
+        p(\bm\theta_N,\sigma_N^2\mid D_N)
+        &\propto p_{\mathrm{prior}}(\bm\theta_N,\sigma_N^2)
+          \prod_{r=P+1}^{T_N}\mathcal N(y_r\mid\bm y_r^\top\bm\theta_N,\sigma_N^2),\\
+        (\bm\theta_N,\sigma_N^2)\mid D_N&\sim\mathrm{NIG}(\bm\eta_N).
+    \end{aligned}
+    \label{eq:ar-normal-posterior}
+\end{equation}
+$\bm\eta_N$は$\bm\eta_{\mathrm{prior}}$を初期値とし，第$P+1$点から第$T_N$点まで付録\ref{sec:appendix}の式\eqref{eq:ar-update}を順に適用して求められる．
+モデルを表す添字を$j\in\{0,1\}$とし，障害期間の第$t$点までを観測した後のハイパーパラメータを$\bm\eta_{j,t}$と書く．
+式\eqref{eq:ar-models}と$D_0=D_N$より，両モデルの事後分布と初期値は次のように表される．
+\begin{equation}
+    \begin{aligned}
+        \bm\eta_{j,t}&\coloneqq(\bm m_{j,t},\bm V_{j,t},\alpha_{j,t},\beta_{j,t}),\\
+        (\bm\theta_A,\sigma_A^2)\mid D_t,M_j &\sim\mathrm{NIG}(\bm\eta_{j,t})
+            \qquad (t=0,\ldots,T_A),\\
+        \bm\eta_{0,0}&=\bm\eta_N,\qquad
+        \bm\eta_{1,0}=\bm\eta_{\mathrm{prior}}.
+    \end{aligned}
+    \label{eq:ar-initialization}
+\end{equation}
+\begin{samepage}
+$D_{t-1}$に基づく1時点先予測分布の位置$\widehat y_{j,t\mid t-1}$と分散の拡大率$g_{j,t}$を，補助ベクトル$\bm v_{j,t}$を用いて次のように定める．
+\begin{equation}
+    \begin{aligned}
+        \widehat y_{j,t\mid t-1}&\coloneqq\bm y_{T_N+t}^\top\bm m_{j,t-1},\\
+        \bm v_{j,t}&\coloneqq\bm V_{j,t-1}\bm y_{T_N+t},\\
+        g_{j,t}&\coloneqq 1+\bm y_{T_N+t}^\top\bm v_{j,t}.
+    \end{aligned}
+    \label{eq:ar-predictive-moments}
+\end{equation}
+\end{samepage}
+式\eqref{eq:ar-conditional}の条件付き密度を式\eqref{eq:ar-initialization}の事後分布$\mathrm{NIG}(\bm\eta_{j,t-1})$に関して積分し，観測値$y_t^{(A)}$における1時点先予測密度を求める．
+次式の第1行では$(\bm m,\bm V,\alpha,\beta)=\bm\eta_{j,t-1}$とし，式\eqref{eq:ar-nig}に従って事後密度を多変量正規密度と逆ガンマ密度の積で表す．
+\begin{align}
+    p\!\left(y_t^{(A)}\mid D_{t-1},M_j\right)
+    &=\int_0^\infty\!\!\int_{\mathbb R^{P+1}}\!
+      \mathcal N\!\left(y_t^{(A)}\mid\bm y_{T_N+t}^\top\bm\theta_A,\sigma_A^2\right)
+      \mathcal N_{P+1}\!\left(\bm\theta_A\mid\bm m,\sigma_A^2\bm V\right)
+      \mathrm{IG}\!\left(\sigma_A^2\mid\alpha,\beta\right)
+      \,d\bm\theta_A\,d\sigma_A^2\notag\\
+    &=\frac{\Gamma(\alpha_{j,t-1}+1/2)}
+            {\Gamma(\alpha_{j,t-1})\sqrt{2\pi\beta_{j,t-1}g_{j,t}}}
+      \left(1+\frac{(y_t^{(A)}-\widehat y_{j,t\mid t-1})^2}
+                        {2\beta_{j,t-1}g_{j,t}}\right)^{-(\alpha_{j,t-1}+1/2)}.
+    \label{eq:ar-predictive}
+\end{align}
+自由度$\nu$，位置$\mu$，尺度$b$の$t$分布を$\mathrm{t}_{\nu}(\mu,b)$と書く．
+障害期間の第$t$点の確率変数を$Y_t^{(A)}\coloneqq Y_{T_N+t}$とすると，式\eqref{eq:ar-predictive}より1時点先予測分布は次の$t$分布となる~\cite{RamirezHassan2026Econometrics}．
+\begin{equation}
+    Y_t^{(A)}\mid D_{t-1},M_j
+    \sim\mathrm{t}_{2\alpha_{j,t-1}}\!\left(
+        \widehat y_{j,t\mid t-1},\,
+        \sqrt{\frac{\beta_{j,t-1}g_{j,t}}{\alpha_{j,t-1}}}
+    \right).
+    \label{eq:ar-student-t}
+\end{equation}
+図\ref{fig:predictive-density}に位置，自由度，尺度が異なる二つの$t$分布を示す．
+横軸の$y^\ast$は第$t$点で取りうる値を表す．
+図ではいずれの分布も自由度が1を超えるため，位置$\widehat y_{j,t\mid t-1}$は予測平均に一致する．
+観測値$y_t^{(A)}$を通る縦の点線と各曲線との交点の高さが，式\eqref{eq:ar-predictive}で求める予測密度である．
+この例では，$M_1$の方が$M_0$よりも高い予測密度を与える．
+両モデルで式\eqref{eq:ar-predictive}を評価した後，同じ観測値$y_t^{(A)}$を用いて$\bm\eta_{j,t-1}$を$\bm\eta_{j,t}$に更新する．
+更新式とその導出は付録\ref{sec:appendix}に示す．
+
+\begin{figure}[htbp]
+    \centering
+    \begin{tikzpicture}[
+        x=0.927cm,y=5.112cm,font=\small,
+        guide/.style={densely dotted,line width=0.65pt},
+        % 曲線と交点のずれを防ぐため，両者の描画には同じ密度関数を使う．
+        % (nu, mu, b) は M0 で (18, -1, 0.8)，M1 で (6, 1.4, 1.05)．
+        % 先頭の係数は Gamma((nu+1)/2) / (Gamma(nu/2) sqrt(nu*pi) b)．
+        declare function={
+            predZero(\x)=0.491803146*exp(-9.5*ln(1+((\x+1)/0.8)^2/18));
+            predOne(\x)=0.364507402*exp(-3.5*ln(1+((\x-1.4)/1.05)^2/6));
+        }]
+        \definecolor{modelZero}{RGB}{26,157,54}
+        \definecolor{modelOne}{RGB}{150,31,180}
+        \def\obs{0.45}
+        \coordinate (pointZero) at (\obs,{predZero(\obs)});
+        \coordinate (pointOne) at (\obs,{predOne(\obs)});
+        \draw[->] (-4,0) -- (5.2,0) node[right] {$y^\ast$};
+        \draw[->] (-4,0) -- (-4,0.56) node[above] {予測密度};
+        \draw[guide,modelZero] (-1,0) node[below=2pt] {$\widehat y_{0,t\mid t-1}$}
+            -- (-1,{predZero(-1)}) node[above=1pt] {$M_0$};
+        \draw[guide,modelOne] (1.4,0) node[below=2pt] {$\widehat y_{1,t\mid t-1}$}
+            -- (1.4,{predOne(1.4)}) node[above=1pt] {$M_1$};
+        \draw[guide,black] (\obs,0) node[below=2pt] {$y_t^{(A)}$} -- (\obs,0.34);
+        \draw[guide,modelZero] (pointZero) -- (-4,{predZero(\obs)})
+            node[left=2pt] {$p(y_t^{(A)}\mid D_{t-1},M_0)$};
+        \draw[guide,modelOne] (pointOne) -- (-4,{predOne(\obs)})
+            node[left=2pt] {$p(y_t^{(A)}\mid D_{t-1},M_1)$};
+        \draw[modelZero,very thick] plot[domain=-3.95:5.05,samples=181]
+            (\x,{predZero(\x)});
+        \draw[modelOne,very thick] plot[domain=-3.95:5.05,samples=181]
+            (\x,{predOne(\x)});
+        \filldraw[fill=modelZero,draw=white,line width=0.65pt] (pointZero) circle[radius=2.4pt];
+        \filldraw[fill=modelOne,draw=white,line width=0.65pt] (pointOne) circle[radius=2.4pt];
+    \end{tikzpicture}
+    \caption{1時点先予測密度の比較の概念図}
+    \label{fig:predictive-density}
+\end{figure}
+
+\subsection{逐次的ベイズ因子と根本原因スコア}
+\label{sec:method-bf}
+
+二つのモデルの周辺尤度の比をベイズ因子と呼ぶ~\cite{Kass1995BayesFactors}．
+一般に，観測データを$\mathcal D$，モデル$M_j$の未知パラメータを$\bm\xi_j$とする．
+$\mathcal D$の周辺尤度を$p(\mathcal D\mid M_j)$，$M_0$に対する$M_1$のベイズ因子を$\mathrm{BF}_{10}(\mathcal D)$と書き，それぞれ次式で定める．
+\begin{equation}
+    \begin{aligned}
+        p(\mathcal D\mid M_j)
+        &\coloneqq\int p(\mathcal D\mid\bm\xi_j,M_j)\,p(\bm\xi_j\mid M_j)\,d\bm\xi_j,\\
+        \mathrm{BF}_{10}(\mathcal D)
+        &\coloneqq\frac{p(\mathcal D\mid M_1)}{p(\mathcal D\mid M_0)}.
+    \end{aligned}
+    \label{eq:bayes-factor}
+\end{equation}
+モデル$M_j$の事前確率を$\Pr(M_j)>0$，$\mathcal D$を観測した後の事後確率を$\Pr(M_j\mid\mathcal D)$とする．
+ベイズの定理より，$M_0$に対する$M_1$のオッズは次式に従う~\cite{Kass1995BayesFactors}．
+\begin{equation}
+    \underbrace{\frac{\Pr(M_1\mid\mathcal D)}{\Pr(M_0\mid\mathcal D)}}_{\text{事後オッズ}}
+    =\mathrm{BF}_{10}(\mathcal D)\,
+     \underbrace{\frac{\Pr(M_1)}{\Pr(M_0)}}_{\text{事前オッズ}}.
+    \label{eq:bayes-factor-odds}
+\end{equation}
+ベイズ因子は，データを観測したことで$M_0$に対する$M_1$の相対的な支持の強さが何倍になったかを表す．
+ベイズ因子による比較は二つのモデルの相対評価であり，各モデルの絶対的な適合度は分からない．
+
+AMBERでは$D_N$を共通の条件とし，式\eqref{eq:ar-initialization}の$p(\bm\theta_A,\sigma_A^2\mid D_N,M_j)$を障害期間の事前密度とする．
+$D_{A,t}$の条件付き周辺尤度と第$t$点までのベイズ因子$\mathrm{BF}_t$は次式で与えられる．
+\begin{equation}
+    \begin{aligned}
+        &p(D_{A,t}\mid D_N,M_j)\\
+        &\quad=\int_0^\infty\!\int_{\mathbb R^{P+1}}
+          p(D_{A,t}\mid D_N,\bm\theta_A,\sigma_A^2,M_j)\,
+          p(\bm\theta_A,\sigma_A^2\mid D_N,M_j)\,d\bm\theta_A\,d\sigma_A^2,\\
+        &\mathrm{BF}_t\coloneqq
+          \frac{p(D_{A,t}\mid D_N,M_1)}{p(D_{A,t}\mid D_N,M_0)}.
+    \end{aligned}
+    \label{eq:conditional-bayes-factor}
+\end{equation}
+式\eqref{eq:bayes-factor-odds}より，障害期間の先頭$t$点を観測すると，正常期間の終わりにおけるオッズは$\mathrm{BF}_t$倍になる．
+$\mathrm{BF}_t>1$ならば$M_1$への相対的な支持が強まり，$\mathrm{BF}_t<1$ならば弱まる．
+式\eqref{eq:observation-history}の$D_{h-1}=(D_N,D_{A,h-1})$を用いると，同時密度は観測順に次のように分解できる．
+\begin{equation}
+    \begin{aligned}
+        p(D_{A,t}\mid D_N,M_j)
+        &=\prod_{h=1}^{t}p\!\left(y_h^{(A)}\mid D_N,D_{A,h-1},M_j\right)\\
+        &=\prod_{h=1}^{t}p\!\left(y_h^{(A)}\mid D_{h-1},M_j\right).
+    \end{aligned}
+    \label{eq:predictive-product}
+\end{equation}
+各因子は式\eqref{eq:ar-predictive}の1時点先予測密度である．
+式\eqref{eq:predictive-product}を式\eqref{eq:conditional-bayes-factor}に代入し，第$t$点の寄与を取り出すと，ベイズ因子の更新式を得る．
+\begin{equation}
+    \mathrm{BF}_0=1,\qquad
+    \mathrm{BF}_t=\mathrm{BF}_{t-1}
+        \frac{p(y_t^{(A)}\mid D_{t-1},M_1)}
+             {p(y_t^{(A)}\mid D_{t-1},M_0)}
+    \qquad (t=1,\ldots,T_A).
+    \label{eq:sequential-bayes-factor}
+\end{equation}
+右辺の予測密度の比は，$y_t^{(A)}$の観測により直前のオッズが何倍になったかを表す．
+第\ref{sec:root-cause-ranking}節の根本原因スコア$\mathrm{RCS}_t$を逐次的ベイズ因子の自然対数と定める．式\eqref{eq:sequential-bayes-factor}より次式を得る．
+\begin{equation}
+    \begin{aligned}
+        \mathrm{RCS}_0 &\coloneqq 0,\\
+        \mathrm{RCS}_t &\coloneqq \log\mathrm{BF}_t\\
+        &=\sum_{h=1}^{t}\log
+          \frac{p(y_h^{(A)}\mid D_{h-1},M_1)}
+               {p(y_h^{(A)}\mid D_{h-1},M_0)}\\
+        &=\mathrm{RCS}_{t-1}
+          +\log p(y_t^{(A)}\mid D_{t-1},M_1)
+          -\log p(y_t^{(A)}\mid D_{t-1},M_0).
+    \end{aligned}
     \label{eq:rcs-update}
 \end{equation}
-実測値に対して$M_1$が$M_0$よりも高い予測密度を与えるとスコアは増加し，逆ならば減少する．
-両モデルの事後分布は，スコアを計算した後にその実測値で更新する．
-$D_N$を条件とした障害期間の観測列$D_{A,t}$の同時密度は，各時点の1期先予測密度の積に分解できる．
-したがって，$\mathrm{RCS}_t$はこの条件の下での$M_0$に対する$M_1$のベイズ因子~\cite{Kass1995BayesFactors}の自然対数に等しい．
+実測値に対して$M_1$の方が高い予測密度を与えるとスコアは増加し，逆の場合は減少する．
+図\ref{fig:metric-change}(b)のように応答時間の水準が変化した場合も，$M_1$が支持されうる．
+$M_1$では自己回帰係数に加えて切片と誤差分散も期間ごとに推定するため，RCSだけからどのパラメータが変化したかを特定することはできない．
 
-各サービスで評価可能なメトリクスのうち，最終スコア$\mathrm{RCS}_{T_A}$が上位の3件（3件未満なら全件）を選ぶ．
-その平均をサービスのスコアとし，スコアの高い順にサービスを並べる．
-AMBERによる根本原因の順位付けは，原因サービスの観測列が他のサービスよりも強く$M_1$を支持するという作業仮説に基づく．
-ただし，このスコアはサービスが原因である確率を表すものではない．
+\subsection{サービス単位の集約と根本原因の順位付け}
+\label{sec:method-aggregation}
+
+ここでメトリクスの添字$i$を戻し，式\eqref{eq:rcs-update}で得られる第$t$点のスコアを$\mathrm{RCS}_{i,t}$と書く．
+根本原因の順位付けには，障害期間の終わりまで観測した時点のスコア$\mathrm{RCS}_i\coloneqq\mathrm{RCS}_{i,T_A}$を用いる．
+少数のメトリクスに現れた変化を反映しつつ，一つの極端な値の影響を抑えるため，サービスごとにRCSの上位3件（3件未満なら全件）を平均する．
+式\eqref{eq:service-metrics}で定めたサービス$s$のメトリクス集合$\mathcal M_s$について，$\mathrm{RCS}_i$（$i\in\mathcal M_s$）を大きい順に並べる．
+このとき$k$番目（$1\leq k\leq|\mathcal M_s|$）の値を$\mathrm{RCS}_{s,(k)}$と書く．
+集約するメトリクスの数$K_s$とサービス$s$のスコア$R_s$を次式で定める．
+\begin{equation}
+    K_s\coloneqq\min\{3,|\mathcal M_s|\},\qquad
+    R_s\coloneqq\frac{1}{K_s}\sum_{k=1}^{K_s}\mathrm{RCS}_{s,(k)}.
+    \label{eq:service-score}
+\end{equation}
+第\ref{sec:root-cause-ranking}節の順位列$\bm\pi$の第$k$要素$\pi_k$は第$k$位のサービスを表す．AMBERは次の条件を満たす順位列$\bm\pi=(\pi_1,\ldots,\pi_S)$を出力する．
+\begin{equation}
+    R_{\pi_1}\geq R_{\pi_2}\geq\cdots\geq R_{\pi_S}.
+    \label{eq:service-order}
+\end{equation}
+同点の場合はサービス名の昇順とする．
+この順位付けは，原因サービスのメトリクスが障害の波及先よりも強く$M_1$を支持するという仮説に基づく．
