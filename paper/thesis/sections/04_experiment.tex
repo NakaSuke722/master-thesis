@@ -14,13 +14,12 @@
 ベンチマークRCAEval~\cite{Pham2025RCAEval}のRE1に収録された3システム各125件，計375件の障害事例を用いた．
 全手法に障害の注入時刻を与え，注入先のサービスを正解とした．
 主実験では，AMBERに切片付きAR$(3)$モデルを用いた．
-式\eqref{eq:ar-prior}の事前分布のハイパーパラメータは
+式\eqref{eq:ar-prior}の事前分布のハイパーパラメータを次のように設定した．
 \begin{equation}
     \bm\eta_{\mathrm{prior}}
-    =\bigl((0,0,0,0)^\top,\ \operatorname{diag}(100,1,1,1),\ 2,\ 1\bigr)
+    =\bigl((0,0,0,0)^\top,\ \operatorname{diag}(100,1,1,1),\ 2,\ 1\bigr).
     \label{eq:experiment-ar-prior}
 \end{equation}
-とした．
 根本原因の順位付けを調査可能なサービス数に応じて評価するため，正解が上位$k$件に入った事例の割合を$\mathrm{AC@}k$とする．
 $\mathrm{AC@1}$から$\mathrm{AC@5}$までの算術平均を$\mathrm{Avg@5}$とする．
 
