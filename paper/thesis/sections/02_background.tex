@@ -1,23 +1,171 @@
-% 根拠：E1（実装上の定義）、E2（評価対象）。統計の説明も本研究で使う分に絞る。
-\section{背景}
+\section{問題提起と背景}
 \label{sec:background}
-背景は提案手法を理解するための準備，関連研究は比較対象の整理として，現時点では別のセクションにしている．\\
-\textcolor{red}{ASK:} 背景と関連研究を分ける構成で読みやすいか．
 
-\subsection{サービスとメトリクスの関係}
-\begin{itemize}
-    \item サービスは「商品検索」「在庫確認」「決済」のように，システム内で一つの役割を担うプログラムの単位である．一方，メトリクスは各サービスの状態を数値として測る項目であり，時間とともに記録される．
-    \item 一つのサービスから複数のメトリクスが得られる．たとえば「決済サービス」というサービスの中には，「CPU使用率」，「メモリ使用率」，「応答時間」などのメトリクスがある．同じ種類のメトリクスでも，どのサービスから得たかは区別する．
-    \item 入力は障害前後のメトリクス時系列，出力は原因候補となるサービスの順位である．実験では意図的に不具合を起こしたサービスを正解とし，「どのメトリクスが真の原因か」まで当てる課題とは分ける．
-    \item 図案：各サービスと複数のメトリクス→メトリクスごとの分析→サービス単位の候補一覧．正解情報は採点に使い，順位を作る際には使わないことを示す．
-\end{itemize}
+\subsection{マイクロサービスとメトリクス}
+\label{sec:services-metrics}
 
-\subsection{自己回帰モデル}
-\textcolor{red}{ASK:} ARの説明は必要か？この論文を読む人は，時系列予測やARモデルの基本的な考え方を知っている前提では？
+通販サイトで利用者が商品を注文する場面を考える．
+注文サービスは注文を確定する前に，指定された数量の商品を確保できるかどうかをネットワーク経由で在庫サービスに問い合わせる．
+在庫数の計算方法を変える際，問い合わせと回答の仕様が変わらなければ，注文サービスを稼働させたまま在庫サービスだけを更新できる．
+このように注文の受付や在庫の管理といった業務を担い，他のサービスとは独立に開発・配備できるサービスをマイクロサービスと呼ぶ~\cite{Dragoni2017Microservices}．
+アクセスの増加に応じて同じサービスのプログラムを複数起動することがある~\cite{Liu2021MicroHECL}．
+本研究ではその場合も一つのサービスとして数える．
 
-\subsection{分布が変わったかをベイズ的に比べる}
-\begin{itemize}
-    \item 「障害の前後で同じ分布」と「障害の前後で異なる分布」の二つの仮説を用意する．平均・分散を事前分布に関して積分した周辺尤度を比べる，と説明する．
-    \item Bayes Factor（ベイズ因子，以下BF）は，二つの仮説の周辺尤度の比である．$\mathrm{BF}_{10}=p(D\mid H_1)/p(D\mid H_0)$ と書き，単に平均値の差を見る方法との違いを示す．
-    \item 注意：BFが大きいことは，置いた仮説の下で分布変化を支持するという意味．そのまま「このサービスが原因である確率」にはならない．
-\end{itemize}
+サービスの稼働状況を数値で捉えるための測定項目をメトリクスと呼ぶ．
+たとえば応答時間は要求を受け取ってから応答を返すまでの時間を，CPU使用率は利用可能なCPUの処理能力のうち実際に使用した割合を表す．
+各メトリクスの観測値を時刻順に並べると一つの時系列が得られる~\cite{Pham2024BARO}．
+図\ref{fig:service-metrics}では，注文サービスから応答時間，CPU使用率，メモリ使用量の3系列が，在庫サービスから応答時間とCPU使用率の2系列が得られる．
+同じ測定項目でもサービスが異なれば別のメトリクスとして扱う．
+本研究では評価可能なメトリクスのみを入力とし，それらが属するサービスを根本原因の順位付けの対象とする．
+$S$個のサービスと$M$個のメトリクスにそれぞれ番号を付け，その集合を$\mathcal{S}=\{1,\ldots,S\}$，$\mathcal{M}=\{1,\ldots,M\}$と表す．
+各メトリクス$i$は一つのサービス$s(i)\in\mathcal S$に属する．
+サービス$s$に属するメトリクスの集合を$\mathcal{M}_s$とすると，
+\begin{equation}
+    \mathcal{M}_s=\{i\in\mathcal{M}\mid s(i)=s\},\qquad
+    M=\sum_{s=1}^{S}|\mathcal{M}_s|
+    \label{eq:service-metrics}
+\end{equation}
+が成り立つ．図\ref{fig:service-metrics}の例では，注文サービスと在庫サービスに属するメトリクスの集合はそれぞれ$\mathcal{M}_1=\{1,2,3\}$，$\mathcal{M}_2=\{4,5\}$である．
+
+\begin{figure}[htbp]
+    \centering
+    \begin{tikzpicture}[
+        x=1cm,y=1cm,font=\small,
+        service/.style={draw=black!65,fill=black!4,minimum width=3.3cm,
+                        minimum height=1.03cm,align=center,inner sep=2pt},
+        link/.style={draw=black!60,line width=0.55pt},
+        trace/.style={draw=black!85,line width=0.8pt,line join=round}
+    ]
+        \node[service] (order) at (1.65,1.77) {注文サービス\\$s=1$};
+        \node[service] (stock) at (1.65,0.125) {在庫サービス\\$s=2$};
+        \draw[link] (order.east) -- (4.42,1.77);
+        \draw[link] (4.42,2.38) -- (3.86,2.38) -- (3.86,1.16) -- (4.42,1.16);
+        \draw[link] (stock.east) -- (3.86,0.125);
+        \draw[link] (4.42,0.43) -- (3.86,0.43) -- (3.86,-0.18) -- (4.42,-0.18);
+        % 単位の異なる系列を同じ高さで示すため，縦軸の範囲は系列ごとに定める．
+        \foreach \idx/\rowY/\metric/\low/\high/\values in {
+            1/2.38/{応答時間（ms）}/110/150/{116,125,119,131,128,145},
+            2/1.77/{CPU使用率（\%）}/25/45/{33,35,32,38,31,36},
+            3/1.16/{メモリ使用量（MB）}/240/270/{246,252,248,260,257,265},
+            4/0.43/{応答時間（ms）}/35/70/{43,49,44,56,52,66},
+            5/-0.18/{CPU使用率（\%）}/34/68/{42,38,40,54,63,59}} {
+            \begin{scope}[yshift=\rowY cm,inner ysep=0pt]
+                \node[anchor=west] at (4.53,0) {$i=\idx$};
+                \node[anchor=west] at (5.54,0) {\metric};
+                \draw[black!45,thin] (9.08,0.22) -- (9.08,-0.22) -- (14.87,-0.22);
+                \foreach \v [count=\j from 0] in \values {
+                    \coordinate (pt\j) at ({9.26+5.45*\j/5},{0.40*(\v-\low)/(\high-\low)-0.20});
+                    \ifnum\j>0
+                        \draw[trace] (prev) -- (pt\j);
+                    \fi
+                    \fill (pt\j) circle (1.15pt);
+                    \coordinate (prev) at (pt\j);
+                }
+            \end{scope}
+        }
+        \draw[->,thin] (9.26,-0.72) -- (14.71,-0.72)
+            node[midway,fill=white,inner sep=2pt] {観測時刻};
+    \end{tikzpicture}
+    \caption{サービスとメトリクスの対応例．観測値の推移を系列ごとに異なる尺度で示す．}
+    \label{fig:service-metrics}
+\end{figure}
+
+\subsection{入力時系列の分割と標準化}
+\label{sec:input-series}
+
+一つの障害事例について，観測時刻を$u_1<\cdots<u_T$とし，時刻$u_r$におけるメトリクス$i$の観測値を$x_{i,r}$と書く．
+各時刻に同じ$M$個のメトリクスを観測すると，システム全体の監視記録は$T$点からなる多変量時系列となる~\cite{Pham2024BARO}．
+メトリクス$i$の観測列を列ベクトル$\bm{x}_i$で表し，各列を並べた行列を
+\begin{equation}
+    \bm{x}_i=(x_{i,1},\ldots,x_{i,T})^\top,\qquad
+    X=[\,\bm{x}_1\ \cdots\ \bm{x}_M\,]\in\mathbb{R}^{T\times M}
+    \label{eq:metric-matrix}
+\end{equation}
+とする．$X$の第$r$行には時刻$u_r$の観測値が並び，第$i$列にはメトリクス$i$の時系列が入る．
+図\ref{fig:service-metrics}の例では$X$は6行5列の行列となり，第1列と第4列がそれぞれ注文サービスと在庫サービスの応答時間に対応する．
+
+本研究では障害の発生時刻$u_\ast$を既知とし，$u_1<u_\ast\leq u_T$を仮定する．
+時刻$u_\ast$以降で最初に観測した点の番号を$t_F=\min\{r\mid u_r\geq u_\ast\}$と定める．
+障害発生前の$T_N=t_F-1$点を正常期間（$N$），第$t_F$点以降の$T_A=T-t_F+1$点を障害期間（$A$）とする．
+発生時刻と観測時刻が一致する場合，その時点の観測値は障害期間に含める．
+各期間の先頭から添字を付け直し，正常期間には$\tau$，障害期間には$t$を用いると，
+\begin{equation}
+    \begin{aligned}
+        x_{i,\tau}^{(N)} &= x_{i,\tau}   &&(\tau=1,\ldots,T_N),\\
+        x_{i,t}^{(A)}    &= x_{i,T_N+t} &&(t=1,\ldots,T_A)
+    \end{aligned}
+    \label{eq:period-index}
+\end{equation}
+となる．正常期間の最後の観測値$x_{i,T_N}^{(N)}$に続くのが障害期間の最初の観測値$x_{i,1}^{(A)}$である．
+
+応答時間とCPU使用率では単位が異なり，同じ応答時間でも通常のばらつきはサービスによって異なる．
+正常期間におけるメトリクス$i$の平均$\mu_i$と分散$\sigma_i^2$を
+\begin{equation}
+    \mu_i=\frac{1}{T_N}\sum_{\tau=1}^{T_N}x_{i,\tau}^{(N)},\qquad
+    \sigma_i^2=\frac{1}{T_N}\sum_{\tau=1}^{T_N}
+        \bigl(x_{i,\tau}^{(N)}-\mu_i\bigr)^2
+    \label{eq:normal-moments}
+\end{equation}
+と定め，$\sigma_i>0$を仮定する．
+期間ごとに標準化すると，障害の前後で生じた平均や分散の違いが失われる．
+そこで正常期間だけから求めた$\mu_i$と$\sigma_i$を両期間に共通して用い，標準化後の観測値を
+\begin{equation}
+    y_{i,\tau}^{(N)}=\frac{x_{i,\tau}^{(N)}-\mu_i}{\sigma_i},\qquad
+    y_{i,t}^{(A)}=\frac{x_{i,t}^{(A)}-\mu_i}{\sigma_i}
+    \label{eq:metric-standardization}
+\end{equation}
+とする．
+表\ref{tab:response-time-series}は図\ref{fig:service-metrics}の注文サービスの応答時間（$i=1$）を標準化した例である．
+正常期間の3点の平均は120\,ms，分散は$14\,\mathrm{ms}^2$である．
+全体の第4点が障害期間の第1点に当たり，$x_{1,1}^{(A)}=x_{1,4}=131$を標準化すると$y_{1,1}^{(A)}=(131-120)/\sqrt{14}\simeq 2.94$となる．
+\begin{table}[htbp]
+    \centering
+    \setlength{\belowcaptionskip}{0.4em}
+    \caption{注文サービスの応答時間に対する添字の付け直しと標準化の例}
+    \label{tab:response-time-series}
+    \small
+    \setlength{\tabcolsep}{8pt}
+    \begin{tabular}{@{}l*{6}{c}@{}}
+        \toprule
+        & \multicolumn{3}{c}{正常期間（$N$，添字 $\tau$）} & \multicolumn{3}{c}{障害期間（$A$，添字 $t$）}\\
+        \cmidrule(lr){2-4}\cmidrule(lr){5-7}
+        全体の添字 $r$ & 1 & 2 & 3 & 4 & 5 & 6 \\
+        期間内の添字 & 1 & 2 & 3 & 1 & 2 & 3 \\
+        \midrule
+        応答時間（ms） & 116 & 125 & 119 & 131 & 128 & 145 \\
+        標準化後の値 & $-1.07$ & $1.34$ & $-0.27$ & $2.94$ & $2.14$ & $6.68$ \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+一つのメトリクスに着目するときは，式\eqref{eq:metric-standardization}の添字$i$を省く．
+$1\leq t\leq T_A$に対し，標準化後の観測列を次のように定める．
+\begin{equation}
+    \begin{gathered}
+        D_N \coloneqq \left(y_1^{(N)},\ldots,y_{T_N}^{(N)}\right),\qquad
+        D_{A,t} \coloneqq \left(y_1^{(A)},\ldots,y_t^{(A)}\right),\\
+        D_t \coloneqq (D_N,D_{A,t})
+            = \left(y_1^{(N)},\ldots,y_{T_N}^{(N)},y_1^{(A)},\ldots,y_t^{(A)}\right) .
+    \end{gathered}
+    \label{eq:observation-history}
+\end{equation}
+ここで$D_N$は正常期間の全観測値，$D_{A,t}$は障害期間の先頭$t$点を表す．
+両者をこの順に連結した$D_t$は長さ$T_N+t$の観測列である．
+$t=0$では$D_{A,0}$を空列とし，$D_0=D_N$とする．
+
+\subsection{根本原因スコアの役割}
+\label{sec:root-cause-ranking}
+
+本研究ではシステム内で少なくとも一つの障害が発生しており，その根本原因はただ一つであると仮定する．
+AMBERはサービス間の呼び出し関係を用いず，障害発生前後の観測行列$X$，障害期間の開始点$t_F$，各メトリクスの所属先$s(i)$から根本原因の順位付けを行う．
+メトリクスごとに根本原因スコア（Root Cause Score，以下RCS）を求め，障害期間の観測値が加わるたびに更新する．
+RCSが高いほど，そのメトリクスの振る舞いが障害の前後で変化したとみる根拠が強い．
+たとえば在庫サービスを起点とする障害が注文サービスに波及すると，両サービスの応答時間のRCSがともに高くなりうる．
+RCSはそのサービスが障害の起点である確率を表すものではない．
+
+メトリクスごとにRCSを求めると，図\ref{fig:service-metrics}の例では注文サービスに三つ，在庫サービスに二つのスコアが対応する．
+根本原因の候補となるサービスを順位付けするため，AMBERは障害期間の最終時点で同じサービスに属するメトリクスのRCSを一つのスコアにまとめる．
+この操作をサービス単位の集約と呼ぶ．
+集約後のスコアが高い順にサービスを並べた列$\bm{\pi}=(\pi_1,\ldots,\pi_S)$を出力する．
+上位$k$件（$1\leq k\leq S$）に原因サービスが含まれるかどうかで根本原因の順位付けを評価する．
+RCSの計算方法と集約方法は次節で述べる．
