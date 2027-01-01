@@ -22,6 +22,13 @@ draft0 は読者設定と問題例の参考にとどめ、[修論本文](../../p
 - 表1では注文サービスの応答時間を正常期間と障害期間の各3点に分け、添字の付け直しと標準化を示す。正常期間の平均は120 ms、分散は14 ms²であり、障害期間の第1点の131 msは標準化すると約2.94になる。正常期間が3点では主実験の AR(3) を推定できないため、この例をスコアの算出には用いない。序論と第3節の例は観測順の違いを説明するために用いる。
 - 表1の罫線は [booktabs のマニュアル](https://tug.ctan.org/macros/latex/contrib/booktabs/booktabs.pdf#page=3)（3–5ページ）に沿い、表の上下と見出しの下で線の太さを変えた。正常期間と障害期間の見出しには各3列にまたがる部分罫線を使い、縦罫線と二重罫線は使わない。
 
+## 2027年1月1日　第3節の定式化と実装の対応
+
+- [提案手法](../../paper/thesis/sections/03_method.tex)では切片付きの AR$(P)$ を扱う。第2節の標準化後の観測列を用い、$T_N>P$ とする。正常期間の先頭 $P$ 点を初期値とし、残る $T_N-P$ 点から正常期間の事後分布を求める。
+- [主実験の設定](../../configs/main/rcaeval_re1_zenodo_v2.yaml)では $P=3$。事前平均はすべて0で、切片の精度は0.01、各自己回帰係数の精度は1である。本文の $V$ は誤差分散に掛けて条件付き共分散行列を得るための行列なので、対角成分には精度の逆数を使う。
+- [逐次予測の実装](../../src/models/sequential_ar.py)では正常期間の事後分布を一括で求め、障害期間では共分散行列の因子を更新する。本文では同じ事後分布を得る1点ずつの更新式を導いた。両モデルで同じ実測値を参照し、各時点の予測密度を更新前に評価する順序は[テスト](../../tests/test_sequential_ar.py)と対応する。
+- [サービス単位の集約](../../src/models/amber.py)では最終時点のメトリクスのRCSを符号付きのまま用いる。上位3件（3件未満なら全件）の平均を $R_s$ として、メトリクスのスコアと区別した。集約値の降順、同点ではサービス名の昇順とする。
+
 ## 本文で採用した理論と評価
 
 - [逐次ベイズ AR の研究判断](https://github.com/NakaSuke722/master-thesis/blob/c425d2212e776772e86b8f6c550445f0d51b35e7/notes/decisions/2026-12-17_sequential_ar.md)と[実装](https://github.com/NakaSuke722/master-thesis/blob/c425d2212e776772e86b8f6c550445f0d51b35e7/src/models/sequential_ar.py)を基準とする。主実験は切片付き AR(3)。実測値から両モデルの更新前の予測密度を評価し、対数比（分子は $M_1$）を累積する。draft0 の反実仮想予測と残差の比較、ゼミ用の切片なし AR(1) は主実験の説明には使わない。
@@ -40,7 +47,9 @@ draft0 は読者設定と問題例の参考にとどめ、[修論本文](../../p
 | 親変数を条件とした分布の変化 | [Li らの CIRCA](https://arxiv.org/pdf/2206.05871) 定理3.4、第4節 |
 | 正常時と障害時の標本の比較 | [Shan らの ε-Diagnosis](https://monadyn.github.io/Papers/p3215-shan.pdf) Algorithm 1、式 (3) |
 | 障害の開始時刻の推定と中央値・四分位範囲を用いた評価 | [Pham らの BARO](https://arxiv.org/pdf/2405.09330) Algorithm 1、第3.4.1節の式 (3)、(4)。開始時刻の推定に多変量の変化点検出を用い、その後にRobustScorerで各メトリクスを評価する。 |
-| ベイズ因子と周辺尤度の比 | [Kass と Raftery](https://sites.stat.washington.edu/courses/stat527/s14/readings/KassRaftery_jasa1995.pdf) 第3節の式 (1)、(2)。手法では正常期間を条件にして予測密度の積に分解した。 |
+| 切片付き自己回帰モデル | [Hyndman と Athanasopoulos](https://otexts.com/fpp3/arima.html) 第9.3節。直近の $P$ 点を説明変数とする。本文では誤差に正規分布を仮定した。 |
+| 線形回帰の共役事前分布、事後分布と予測分布 | [Ramírez-Hassan](https://bookdown.org/aramir21/IntroductionBayesianEconometricsGuidedTour/linear-regression-the-conjugate-normal-normalinverse-gamma-model.html) 第3.3節。[書籍版](https://doi.org/10.1201/b23142)を引用した。原典の逆ガンマ分布の形状と尺度 $\alpha_0/2,\delta_0/2$ を本文では $\alpha,\beta$ と書き、1点の予測と更新に適用した。 |
+| ベイズ因子と周辺尤度の比 | [Kass と Raftery](https://sites.stat.washington.edu/courses/stat527/s14/readings/KassRaftery_jasa1995.pdf) 第3節の式 (1)、(2) と対数予測密度による解釈。本文では正常期間を条件にして障害期間の周辺尤度を1期先予測密度の積に分解した。 |
 | RE1 の対象システムと障害事例の内訳 | [RCAEval](https://doi.org/10.1145/3701716.3715290) 第3節。使用データは [Zenodo v2](https://doi.org/10.5281/zenodo.14590730)。 |
 
 数値実験の比較対象は CIRCA、RCD、ε-Diagnosis、BARO の4手法。精度はすべて本研究での測定値である。
