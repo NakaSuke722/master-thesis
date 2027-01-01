@@ -110,26 +110,7 @@ $M_1$では両期間のパラメータに独立な事前分布を置くため，
     \end{cases}
     \label{eq:ar-boundary}
 \end{equation}
-表\ref{tab:ar-boundary}に示すように，第$P+1$点以降は直前の$P$点がすべて障害期間に属する．
-
-\begin{table}[htbp]
-    \centering
-    \setlength{\belowcaptionskip}{0.4em}
-    \caption{両モデルが説明変数として用いる直前$P$点の内訳}
-    \label{tab:ar-boundary}
-    \small
-    \renewcommand{\arraystretch}{1.24}
-    \setlength{\tabcolsep}{11pt}
-    \begin{tabular}{@{}ccc@{}}
-        \toprule
-        予測時点 & 正常期間の観測値 & 障害期間の観測値 \\
-        \midrule
-        $t=1$ & 末尾の$P$点 & なし \\
-        $2\leq t\leq P$ & 末尾の$P-t+1$点 & 先頭の$t-1$点 \\
-        $t\geq P+1$ & なし & 直前の$P$点 \\
-        \bottomrule
-    \end{tabular}
-\end{table}
+内訳は，正常期間の末尾$\max\{P-t+1,0\}$点と障害期間の直近$\min\{t-1,P\}$点である．
 
 \subsection{パラメータの推定と1時点先予測分布}
 \label{sec:method-prediction}
