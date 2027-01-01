@@ -55,16 +55,17 @@ AMBERでは，障害の前後で自己回帰モデルのパラメータを共有
 正常期間では$y_r=y_r^{(N)}$，障害期間では$y_r=y_{r-T_N}^{(A)}$である．
 予測に用いる直近の観測点数を次数$P$とし，$1\leq P<T_N$を満たす整数とする．
 切片を$c$，$\ell$時点前（$\ell=1,\ldots,P$）の値に掛かる自己回帰係数を$\phi_\ell$とする．
-係数ベクトル$\bm\theta$と説明変数ベクトル$\bm z_r$を次のように定める．
+係数ベクトルを$\bm\theta$，第$r$点の予測に用いる説明変数ベクトルを$\bm y_r$とする．
+$\bm y_r$には定数1に続けて直前の$P$点の観測値を新しい順に並べる．
 \begin{equation}
     \bm\theta\coloneqq(c,\phi_1,\ldots,\phi_P)^\top,\qquad
-    \bm z_r\coloneqq(1,y_{r-1},\ldots,y_{r-P})^\top
+    \bm y_r\coloneqq(1,y_{r-1},\ldots,y_{r-P})^\top
     \label{eq:ar-vectors}
 \end{equation}
 第$r$点の誤差を$\varepsilon_r$とする．過去の観測値$y_1,\ldots,y_{r-1}$を与えたとき，
 次数$P$の自己回帰モデル（autoregressive model，以下AR$(P)$モデル）は次式で与えられる~\cite{Hyndman2021Forecasting}．
 \begin{equation}
-    Y_r=\bm z_r^\top\bm\theta+\varepsilon_r
+    Y_r=\bm y_r^\top\bm\theta+\varepsilon_r
     \qquad (r=P+1,\ldots,T)
     \label{eq:ar-model}
 \end{equation}
@@ -78,7 +79,7 @@ AMBERでは，障害の前後で自己回帰モデルのパラメータを共有
 式\eqref{eq:ar-model}と式\eqref{eq:ar-innovation}より，第$r$点の条件付き分布は
 \begin{equation}
     Y_r\mid y_1,\ldots,y_{r-1},\bm\theta,\sigma^2
-    \sim\mathcal N\!\left(\bm z_r^\top\bm\theta,\sigma^2\right)
+    \sim\mathcal N\!\left(\bm y_r^\top\bm\theta,\sigma^2\right)
     \label{eq:ar-conditional}
 \end{equation}
 となる．
@@ -103,7 +104,7 @@ $M_1$では両期間のパラメータに独立な事前分布を置くため，
 一方，障害期間の第$t$点を予測するとき，どちらのモデルも式\eqref{eq:observation-history}の$D_{t-1}$の末尾$P$点を参照する．
 特に最初の予測では$D_0=D_N$であるため，
 \begin{equation}
-    \bm z_{T_N+1}=\left(1,y_{T_N}^{(N)},\ldots,y_{T_N-P+1}^{(N)}\right)^\top
+    \bm y_{T_N+1}=\left(1,y_{T_N}^{(N)},\ldots,y_{T_N-P+1}^{(N)}\right)^\top
     \label{eq:ar-boundary}
 \end{equation}
 となる．表\ref{tab:ar-boundary}に$P=3$の場合を示す．
@@ -170,7 +171,7 @@ $\bm\eta\coloneqq(\bm m,\bm V,\alpha,\beta)$をハイパーパラメータとす
     \begin{aligned}
         p(\bm\theta_N,\sigma_N^2\mid D_N)
         &\propto p_{\mathrm{prior}}(\bm\theta_N,\sigma_N^2)
-          \prod_{r=P+1}^{T_N}\mathcal N(y_r\mid\bm z_r^\top\bm\theta_N,\sigma_N^2),\\
+          \prod_{r=P+1}^{T_N}\mathcal N(y_r\mid\bm y_r^\top\bm\theta_N,\sigma_N^2),\\
         (\bm\theta_N,\sigma_N^2)\mid D_N&\sim\mathrm{NIG}(\bm\eta_N)
     \end{aligned}
     \label{eq:ar-normal-posterior}
@@ -193,9 +194,9 @@ $\bm\eta\coloneqq(\bm m,\bm V,\alpha,\beta)$をハイパーパラメータとす
 $D_{t-1}$に基づく1時点先予測分布の位置$\widehat y_{j,t\mid t-1}$と分散の拡大率$g_{j,t}$を，補助ベクトル$\bm v_{j,t}$を用いて次のように定める．
 \begin{equation}
     \begin{aligned}
-        \widehat y_{j,t\mid t-1}&\coloneqq\bm z_{T_N+t}^\top\bm m_{j,t-1},\\
-        \bm v_{j,t}&\coloneqq\bm V_{j,t-1}\bm z_{T_N+t},\\
-        g_{j,t}&\coloneqq 1+\bm z_{T_N+t}^\top\bm v_{j,t}
+        \widehat y_{j,t\mid t-1}&\coloneqq\bm y_{T_N+t}^\top\bm m_{j,t-1},\\
+        \bm v_{j,t}&\coloneqq\bm V_{j,t-1}\bm y_{T_N+t},\\
+        g_{j,t}&\coloneqq 1+\bm y_{T_N+t}^\top\bm v_{j,t}
     \end{aligned}
     \label{eq:ar-predictive-moments}
 \end{equation}
@@ -204,7 +205,7 @@ $D_{t-1}$に基づく1時点先予測分布の位置$\widehat y_{j,t\mid t-1}$�
     \begin{aligned}
         &p(y_t^{(A)}\mid D_{t-1},M_j)\\
         &\quad=\int_0^\infty\!\int_{\mathbb R^{P+1}}
-          \mathcal N(y_t^{(A)}\mid\bm z_{T_N+t}^\top\bm\theta_A,\sigma_A^2)\,
+          \mathcal N(y_t^{(A)}\mid\bm y_{T_N+t}^\top\bm\theta_A,\sigma_A^2)\,
           p(\bm\theta_A,\sigma_A^2\mid D_{t-1},M_j)\,d\bm\theta_A\,d\sigma_A^2\\
         &\quad=\int_0^\infty
           \mathcal N(y_t^{(A)}\mid\widehat y_{j,t\mid t-1},\sigma_A^2g_{j,t})\,
@@ -227,8 +228,52 @@ $D_{t-1}$に基づく1時点先予測分布の位置$\widehat y_{j,t\mid t-1}$�
     \label{eq:ar-student-t}
 \end{equation}
 となる~\cite{RamirezHassan2026Econometrics}．
+図\ref{fig:predictive-density}に位置，自由度，尺度が異なる二つの$t$分布を示す．
+横軸の$y^\ast$は第$t$点で取りうる値を表す．
+図ではいずれの分布も自由度が1を超えるため，位置$\widehat y_{j,t\mid t-1}$は予測平均に一致する．
+観測値$y_t^{(A)}$を通る縦の点線と各曲線との交点の高さが，式\eqref{eq:ar-predictive}で求める予測密度である．
+この例では，$M_1$の方が$M_0$よりも高い予測密度を与える．
 両モデルで式\eqref{eq:ar-predictive}を評価した後，同じ観測値$y_t^{(A)}$を用いて$\bm\eta_{j,t-1}$を$\bm\eta_{j,t}$に更新する．
 更新式とその導出は付録\ref{sec:appendix}に示す．
+
+\begin{figure}[htbp]
+    \centering
+    \begin{tikzpicture}[
+        x=1.29cm,y=7.1cm,font=\small,
+        guide/.style={densely dotted,line width=0.65pt},
+        % 曲線と交点のずれを防ぐため，両者の描画には同じ密度関数を使う．
+        % (nu, mu, b) は M0 で (18, -1, 0.8)，M1 で (6, 1.4, 1.05)．
+        % 先頭の係数は Gamma((nu+1)/2) / (Gamma(nu/2) sqrt(nu*pi) b)．
+        declare function={
+            predZero(\x)=0.491803146*exp(-9.5*ln(1+((\x+1)/0.8)^2/18));
+            predOne(\x)=0.364507402*exp(-3.5*ln(1+((\x-1.4)/1.05)^2/6));
+        }]
+        \definecolor{modelZero}{RGB}{26,90,157}
+        \definecolor{modelOne}{RGB}{180,53,31}
+        \def\obs{0.45}
+        \coordinate (pointZero) at (\obs,{predZero(\obs)});
+        \coordinate (pointOne) at (\obs,{predOne(\obs)});
+        \draw[->] (-4,0) -- (5.2,0) node[right] {$y^\ast$};
+        \draw[->] (-4,0) -- (-4,0.56) node[above] {予測密度};
+        \draw[guide,modelZero] (-1,0) node[below=2pt] {$\widehat y_{0,t\mid t-1}$}
+            -- (-1,{predZero(-1)}) node[above=1pt] {$M_0$};
+        \draw[guide,modelOne] (1.4,0) node[below=2pt] {$\widehat y_{1,t\mid t-1}$}
+            -- (1.4,{predOne(1.4)}) node[above=1pt] {$M_1$};
+        \draw[guide,black] (\obs,0) node[below=2pt] {$y_t^{(A)}$} -- (\obs,0.34);
+        \draw[guide,modelZero] (pointZero) -- (-4,{predZero(\obs)})
+            node[left=2pt] {$p(y_t^{(A)}\mid D_{t-1},M_0)$};
+        \draw[guide,modelOne] (pointOne) -- (-4,{predOne(\obs)})
+            node[left=2pt] {$p(y_t^{(A)}\mid D_{t-1},M_1)$};
+        \draw[modelZero,very thick] plot[domain=-3.95:5.05,samples=181]
+            (\x,{predZero(\x)});
+        \draw[modelOne,very thick,dashed] plot[domain=-3.95:5.05,samples=181]
+            (\x,{predOne(\x)});
+        \filldraw[fill=modelZero,draw=white,line width=0.65pt] (pointZero) circle[radius=2.4pt];
+        \filldraw[fill=modelOne,draw=white,line width=0.65pt] (pointOne) circle[radius=2.4pt];
+    \end{tikzpicture}
+    \caption{1時点先予測密度の比較．実線は$M_0$，破線は$M_1$を表す．}
+    \label{fig:predictive-density}
+\end{figure}
 
 \subsection{逐次的ベイズ因子と根本原因スコア}
 \label{sec:method-bf}
