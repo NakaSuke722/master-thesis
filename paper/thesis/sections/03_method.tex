@@ -100,31 +100,33 @@ $\bm y_r$には定数1に続けて直前の$P$点の観測値を新しい順に�
 \end{equation}
 $M_1$では両期間のパラメータに独立な事前分布を置くため，正常期間に得た事後分布を障害期間に引き継がない．
 
-一方，障害期間の第$t$点を予測するとき，どちらのモデルも式\eqref{eq:observation-history}の$D_{t-1}$の末尾$P$点を参照する．
-最初の予測では$D_0=D_N$であるため，説明変数には正常期間の末尾$P$点を用いる．
+障害期間の第$t$点（$1\leq t\leq T_A$）を予測するとき，両モデルは式\eqref{eq:observation-history}の観測列$D_{t-1}$の末尾$P$点を説明変数として用いる．
+このうち$\ell$時点前（$1\leq\ell\leq P$）の観測値を期間ごとの添字で表すと，次式を得る．
 \begin{equation}
-    \bm y_{T_N+1}=\left(1,y_{T_N}^{(N)},\ldots,y_{T_N-P+1}^{(N)}\right)^\top.
+    y_{T_N+t-\ell}=
+    \begin{cases}
+        y_{T_N+t-\ell}^{(N)} & (t\leq\ell),\\
+        y_{t-\ell}^{(A)} & (\ell<t).
+    \end{cases}
     \label{eq:ar-boundary}
 \end{equation}
-表\ref{tab:ar-boundary}に$P=3$の場合を示す．
-第1点の予測には正常期間末尾の3点を用い，第2点以降は新たな実測値を一つ加えるたびに最も古い1点を除く．
+表\ref{tab:ar-boundary}に示すように，第$P+1$点以降は直前の$P$点がすべて障害期間に属する．
 
 \begin{table}[htbp]
     \centering
     \setlength{\belowcaptionskip}{0.4em}
-    \caption{障害期間の各時点で両モデルが予測に用いる実測値（$P=3$）}
+    \caption{両モデルが説明変数として用いる直前$P$点の内訳}
     \label{tab:ar-boundary}
     \small
     \renewcommand{\arraystretch}{1.24}
     \setlength{\tabcolsep}{11pt}
-    \begin{tabular}{@{}cccc@{}}
+    \begin{tabular}{@{}ccc@{}}
         \toprule
-        予測対象 & 1時点前 & 2時点前 & 3時点前 \\
+        予測時点 & 正常期間の観測値 & 障害期間の観測値 \\
         \midrule
-        第1点 & $y_{T_N}^{(N)}$ & $y_{T_N-1}^{(N)}$ & $y_{T_N-2}^{(N)}$ \\
-        第2点 & $y_1^{(A)}$ & $y_{T_N}^{(N)}$ & $y_{T_N-1}^{(N)}$ \\
-        第3点 & $y_2^{(A)}$ & $y_1^{(A)}$ & $y_{T_N}^{(N)}$ \\
-        第4点 & $y_3^{(A)}$ & $y_2^{(A)}$ & $y_1^{(A)}$ \\
+        $t=1$ & 末尾の$P$点 & なし \\
+        $2\leq t\leq P$ & 末尾の$P-t+1$点 & 先頭の$t-1$点 \\
+        $t\geq P+1$ & なし & 直前の$P$点 \\
         \bottomrule
     \end{tabular}
 \end{table}
