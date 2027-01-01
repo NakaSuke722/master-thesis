@@ -26,7 +26,7 @@ draft0 は読者設定と問題例の参考にとどめ、[修論本文](../../p
 
 - [提案手法](../../paper/thesis/sections/03_method.tex)では切片付きの AR$(P)$ を扱う。第2節の標準化後の観測列を用い、$T_N>P$ とする。正常期間の先頭 $P$ 点を初期値とし、残る $T_N-P$ 点から正常期間の事後分布を求める。
 - 第3節では事前密度の一般式を示し、[主実験の設定](../../configs/main/rcaeval_re1_zenodo_v2.yaml)に対応する数値は[第4節の原稿](../../paper/thesis/sections/04_experiment.tex)に記載した。主実験は $P=3$。事前平均はすべて0で、切片の精度は0.01、各自己回帰係数の精度は1である。本文の $V$ は誤差分散に掛けて条件付き共分散行列を得るための行列なので、対角成分には精度の逆数を使う。
-- [逐次予測の実装](../../src/models/sequential_ar.py)では正常期間の事後分布を一括で求め、障害期間では共分散行列の因子を更新する。本文では同じ事後分布を得る1点ずつの更新式を導いた。両モデルで同じ実測値を参照し、各時点の予測密度を更新前に評価する順序は[テスト](../../tests/test_sequential_ar.py)と対応する。
+- [逐次予測の実装](../../src/models/sequential_ar.py)では正常期間の事後分布を一括で求め、障害期間では共分散行列の因子を更新する。[付録A](../../paper/thesis/sections/99_appendix.tex)では同じ事後分布を得る1点ずつの更新式を導いた。両モデルで同じ実測値を参照し、各時点の予測密度を更新前に評価する順序は[テスト](../../tests/test_sequential_ar.py)と対応する。
 - [サービス単位の集約](../../src/models/amber.py)では最終時点のメトリクスのRCSを符号付きのまま用いる。上位3件（3件未満なら全件）の平均を $R_s$ として、メトリクスのスコアと区別した。集約値の降順、同点ではサービス名の昇順とする。
 
 ### 第3節のレビュー後の補足
@@ -55,7 +55,7 @@ draft0 は読者設定と問題例の参考にとどめ、[修論本文](../../p
 | 障害の開始時刻の推定と中央値・四分位範囲を用いた評価 | [Pham らの BARO](https://arxiv.org/pdf/2405.09330) Algorithm 1、第3.4.1節の式 (3)、(4)。開始時刻の推定に多変量の変化点検出を用い、その後にRobustScorerで各メトリクスを評価する。 |
 | 切片付き自己回帰モデル | [Hyndman と Athanasopoulos](https://otexts.com/fpp3/arima.html) 第9.3節。直近の $P$ 点を説明変数とする。本文では誤差に正規分布を仮定した。 |
 | 線形回帰の共役事前分布、事後分布と予測分布 | [Ramírez-Hassan](https://bookdown.org/aramir21/IntroductionBayesianEconometricsGuidedTour/linear-regression-the-conjugate-normal-normalinverse-gamma-model.html) 第3.3節。[書籍版](https://doi.org/10.1201/b23142)を引用した。原典の逆ガンマ分布の形状と尺度 $\alpha_0/2,\delta_0/2$ を本文では $\alpha,\beta$ と書き、1点の予測と更新に適用した。 |
-| ベイズ因子と周辺尤度の比 | [Kass と Raftery](https://sites.stat.washington.edu/courses/stat527/s14/readings/KassRaftery_jasa1995.pdf) 第3節の式 (1)、(2) と対数予測密度による解釈。本文では正常期間を条件にして障害期間の周辺尤度を1時点先予測密度の積に分解した。 |
+| ベイズ因子とモデル間の相対的な支持 | [Kass と Raftery](https://sites.stat.washington.edu/courses/stat527/s14/readings/KassRaftery_jasa1995.pdf) 第3節の式 (1)、(2) と対数予測密度による解釈。事後オッズが事前オッズの何倍になるかを示した。正常期間の終端を基準にした累積のベイズ因子と、新たな1点による予測密度比を区別した。 |
 | RE1 の対象システムと障害事例の内訳 | [RCAEval](https://doi.org/10.1145/3701716.3715290) 第3節。使用データは [Zenodo v2](https://doi.org/10.5281/zenodo.14590730)。 |
 
 数値実験の比較対象は CIRCA、RCD、ε-Diagnosis、BARO の4手法。精度はすべて本研究での測定値である。

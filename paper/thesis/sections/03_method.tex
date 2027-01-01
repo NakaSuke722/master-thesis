@@ -54,20 +54,21 @@ AMBERでは，障害の前後で自己回帰モデルのパラメータを共有
 全期間を通じた第$r$点の値を表す確率変数を$Y_r$，その実現値を$y_r$とする．
 正常期間では$y_r=y_r^{(N)}$，障害期間では$y_r=y_{r-T_N}^{(A)}$である．
 予測に用いる直近の観測点数を次数$P$とし，$1\leq P<T_N$を満たす整数とする．
-切片を$c$，$\ell$時点前（$\ell=1,\ldots,P$）の値に掛かる自己回帰係数を$\phi_\ell$，第$r$点の誤差を$\varepsilon_r$とする．
-次数$P$の自己回帰モデル（autoregressive model，以下AR$(P)$モデル）は次式で与えられる~\cite{Hyndman2021Forecasting}．
-\begin{equation}
-    Y_r=c+\sum_{\ell=1}^{P}\phi_\ell Y_{r-\ell}+\varepsilon_r
-    \qquad (r=P+1,\ldots,T)
-    \label{eq:ar-model}
-\end{equation}
-係数ベクトルを$\bm\theta$，定数1と直近の$P$点の実測値を並べた説明変数ベクトルを$\bm z_r$とし，
+切片を$c$，$\ell$時点前（$\ell=1,\ldots,P$）の値に掛かる自己回帰係数を$\phi_\ell$とする．
+係数ベクトル$\bm\theta$と説明変数ベクトル$\bm z_r$を次のように定める．
 \begin{equation}
     \bm\theta\coloneqq(c,\phi_1,\ldots,\phi_P)^\top,\qquad
     \bm z_r\coloneqq(1,y_{r-1},\ldots,y_{r-P})^\top
     \label{eq:ar-vectors}
 \end{equation}
-と定める．誤差分散を$\sigma^2>0$とし，誤差について
+第$r$点の誤差を$\varepsilon_r$とする．過去の観測値$y_1,\ldots,y_{r-1}$を与えたとき，
+次数$P$の自己回帰モデル（autoregressive model，以下AR$(P)$モデル）は次式で与えられる~\cite{Hyndman2021Forecasting}．
+\begin{equation}
+    Y_r=\bm z_r^\top\bm\theta+\varepsilon_r
+    \qquad (r=P+1,\ldots,T)
+    \label{eq:ar-model}
+\end{equation}
+誤差分散を$\sigma^2>0$とし，誤差について
 \begin{equation}
     \varepsilon_r\mathrel{\perp\!\!\!\perp}(Y_1,\ldots,Y_{r-1})\mid(\bm\theta,\sigma^2),\qquad
     \varepsilon_r\mid\bm\theta,\sigma^2\sim\mathcal N(0,\sigma^2)
@@ -174,7 +175,7 @@ $\bm\eta\coloneqq(\bm m,\bm V,\alpha,\beta)$をハイパーパラメータとす
     \end{aligned}
     \label{eq:ar-normal-posterior}
 \end{equation}
-となる．$\bm\eta_N$は$\bm\eta_{\mathrm{prior}}$を初期値として，第$P+1$点から第$T_N$点まで後述の更新式\eqref{eq:ar-update}を適用することで求められる．
+となる．$\bm\eta_N$は$\bm\eta_{\mathrm{prior}}$を初期値とし，第$P+1$点から第$T_N$点まで付録\ref{sec:appendix}の式\eqref{eq:ar-update}を順に適用して求められる．
 
 モデルを表す添字を$j\in\{0,1\}$とし，障害期間の第$t$点までを観測した後のハイパーパラメータを$\bm\eta_{j,t}$と書く．
 式\eqref{eq:ar-models}と$D_0=D_N$より，両モデルの事後分布と初期値は次のように表される．
@@ -215,42 +216,19 @@ $D_{t-1}$に基づく1時点先予測分布の位置$\widehat y_{j,t\mid t-1}$�
     \end{aligned}
     \label{eq:ar-predictive}
 \end{equation}
-となる．これは自由度$2\alpha_{j,t-1}$，位置$\widehat y_{j,t\mid t-1}$，尺度$\sqrt{\beta_{j,t-1}g_{j,t}/\alpha_{j,t-1}}$のStudentの$t$分布の密度である~\cite{RamirezHassan2026Econometrics}．
-
+となる．自由度$\nu$，位置$\mu$，尺度$b$のStudentの$t$分布を$\mathrm{t}_{\nu}(\mu,b)$と書く．
+障害期間の第$t$点の確率変数を$Y_t^{(A)}\coloneqq Y_{T_N+t}$とすると，式\eqref{eq:ar-predictive}より1時点先予測分布は
+\begin{equation}
+    Y_t^{(A)}\mid D_{t-1},M_j
+    \sim\mathrm{t}_{2\alpha_{j,t-1}}\!\left(
+        \widehat y_{j,t\mid t-1},\,
+        \sqrt{\frac{\beta_{j,t-1}g_{j,t}}{\alpha_{j,t-1}}}
+    \right)
+    \label{eq:ar-student-t}
+\end{equation}
+となる~\cite{RamirezHassan2026Econometrics}．
 両モデルで式\eqref{eq:ar-predictive}を評価した後，同じ観測値$y_t^{(A)}$を用いて$\bm\eta_{j,t-1}$を$\bm\eta_{j,t}$に更新する．
-予測誤差を$e_{j,t}\coloneqq y_t^{(A)}-\widehat y_{j,t\mid t-1}$とする．
-第$t$点の尤度と更新前の密度$p(\bm\theta_A,\sigma_A^2\mid D_{t-1},M_j)$を掛け，指数部の$\bm\theta_A$に関する二次式を平方完成すると，
-\begin{equation}
-    \begin{aligned}
-        &(y_t^{(A)}-\bm z_{T_N+t}^\top\bm\theta_A)^2
-          +(\bm\theta_A-\bm m_{j,t-1})^\top\bm V_{j,t-1}^{-1}(\bm\theta_A-\bm m_{j,t-1})\\
-        &\quad=(\bm\theta_A-\bm m_{j,t})^\top\bm V_{j,t}^{-1}
-                 (\bm\theta_A-\bm m_{j,t})+\frac{e_{j,t}^2}{g_{j,t}}
-    \end{aligned}
-    \label{eq:ar-square}
-\end{equation}
-となる．両辺で$\bm\theta_A$の二次と一次の係数を比較すると，
-\begin{equation}
-    \begin{aligned}
-        \bm V_{j,t}^{-1}
-          &=\bm V_{j,t-1}^{-1}+\bm z_{T_N+t}\bm z_{T_N+t}^\top,\\
-        \bm V_{j,t}^{-1}\bm m_{j,t}
-          &=\bm V_{j,t-1}^{-1}\bm m_{j,t-1}+\bm z_{T_N+t}y_t^{(A)}
-    \end{aligned}
-    \label{eq:ar-precision}
-\end{equation}
-を得る．式\eqref{eq:ar-precision}を$\bm m_{j,t}$と$\bm V_{j,t}$について解き，式\eqref{eq:ar-square}の定数項と尤度の因子$(\sigma_A^2)^{-1/2}$を式\eqref{eq:ar-ig}に対応させると，更新式は次のようになる．
-\begin{equation}
-    \left\{
-    \begin{aligned}
-        \bm m_{j,t}&=\bm m_{j,t-1}+\frac{\bm v_{j,t}e_{j,t}}{g_{j,t}},\\[.4em]
-        \bm V_{j,t}&=\bm V_{j,t-1}-\frac{\bm v_{j,t}\bm v_{j,t}^\top}{g_{j,t}},\\[.4em]
-        \alpha_{j,t}&=\alpha_{j,t-1}+\frac{1}{2},\\[.4em]
-        \beta_{j,t}&=\beta_{j,t-1}+\frac{e_{j,t}^2}{2g_{j,t}}
-    \end{aligned}
-    \right.
-    \label{eq:ar-update}
-\end{equation}
+更新式とその導出は付録\ref{sec:appendix}に示す．
 
 \subsection{逐次的ベイズ因子と根本原因スコア}
 \label{sec:method-bf}
@@ -267,7 +245,18 @@ $\mathcal D$の周辺尤度を$p(\mathcal D\mid M_j)$，$M_0$に対する$M_1$�
     \end{aligned}
     \label{eq:bayes-factor}
 \end{equation}
-と定める．
+と定める．モデル$M_j$の事前確率を$\Pr(M_j)>0$，$\mathcal D$を観測した後の事後確率を$\Pr(M_j\mid\mathcal D)$とする．
+ベイズの定理より，$M_0$に対する$M_1$のオッズは次式に従う~\cite{Kass1995BayesFactors}．
+\begin{equation}
+    \underbrace{\frac{\Pr(M_1\mid\mathcal D)}{\Pr(M_0\mid\mathcal D)}}_{\text{事後オッズ}}
+    =\mathrm{BF}_{10}(\mathcal D)\,
+     \underbrace{\frac{\Pr(M_1)}{\Pr(M_0)}}_{\text{事前オッズ}}
+    \label{eq:bayes-factor-odds}
+\end{equation}
+ベイズ因子は，データを観測したことで$M_0$に対する$M_1$の相対的な支持の強さが何倍になったかを表す．
+たとえば事前オッズが$1/4$でベイズ因子が$2$ならば，事後オッズは$1/2$となる．
+このとき$M_1$への相対的な支持は2倍になるが，事後確率は依然として$M_0$の方が高い．
+ベイズ因子による比較は二つのモデルの相対評価であり，各モデルの絶対的な適合度は分からない．
 
 AMBERでは$D_N$を共通の条件とし，式\eqref{eq:ar-initialization}の$p(\bm\theta_A,\sigma_A^2\mid D_N,M_j)$を障害期間の事前密度とする．
 $D_{A,t}$の条件付き周辺尤度と第$t$点までのベイズ因子$\mathrm{BF}_t$はそれぞれ
@@ -282,7 +271,8 @@ $D_{A,t}$の条件付き周辺尤度と第$t$点までのベイズ因子$\mathrm
     \end{aligned}
     \label{eq:conditional-bayes-factor}
 \end{equation}
-で与えられる．$\mathrm{BF}_t>1$のときはパラメータを切り替える$M_1$が，$\mathrm{BF}_t<1$のときはパラメータを共有する$M_0$が支持される．
+で与えられる．式\eqref{eq:bayes-factor-odds}より，障害期間の先頭$t$点を観測すると，正常期間の終わりにおけるオッズは$\mathrm{BF}_t$倍になる．
+$\mathrm{BF}_t>1$ならば$M_1$への相対的な支持が強まり，$\mathrm{BF}_t<1$ならば弱まる．
 
 式\eqref{eq:observation-history}の$D_{h-1}=(D_N,D_{A,h-1})$を用いて同時密度を観測順に分解すると，
 \begin{equation}
@@ -303,7 +293,7 @@ $D_{A,t}$の条件付き周辺尤度と第$t$点までのベイズ因子$\mathrm
     \qquad (t=1,\ldots,T_A)
     \label{eq:sequential-bayes-factor}
 \end{equation}
-を得る．
+を得る．右辺の予測密度の比は，$y_t^{(A)}$の観測により直前のオッズが何倍になったかを表す．
 
 自然対数を$\log$と書き，第\ref{sec:root-cause-ranking}節の根本原因スコア$\mathrm{RCS}_t$を逐次的ベイズ因子の自然対数と定める．式\eqref{eq:sequential-bayes-factor}より次式を得る．
 \begin{equation}
@@ -338,8 +328,7 @@ $M_1$では自己回帰係数に加えて切片と誤差分散も期間ごとに
     R_s\coloneqq\frac{1}{K_s}\sum_{k=1}^{K_s}\mathrm{RCS}_{s,(k)}
     \label{eq:service-score}
 \end{equation}
-と定める．第\ref{sec:services-metrics}節の仮定より$K_s\geq 1$である．
-たとえばRCSが$6,4,-1,-5$のサービスでは$R_s=(6+4-1)/3=3$となり，$4,3$の2件のみのサービスでは$R_s=(4+3)/2=3.5$となる．
+と定める．
 
 第\ref{sec:root-cause-ranking}節の順位列$\bm\pi$の第$k$要素$\pi_k$は第$k$位のサービスを表す．AMBERは
 \begin{equation}
@@ -348,4 +337,3 @@ $M_1$では自己回帰係数に加えて切片と誤差分散も期間ごとに
 \end{equation}
 を満たす順位列$\bm\pi=(\pi_1,\ldots,\pi_S)$を出力する．同点の場合はサービス名の昇順とする．
 この順位付けは，原因サービスのメトリクスが障害の波及先よりも強く$M_1$を支持するという仮説に基づく．
-図\ref{fig:service-metrics}の例で在庫サービスの遅延が注文サービスに波及し，注文サービスのスコアが在庫サービスのスコアを上回れば，波及先が原因サービスよりも上位になる．
