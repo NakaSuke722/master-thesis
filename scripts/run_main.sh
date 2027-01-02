@@ -5,15 +5,9 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PROJECT_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 cd "${PROJECT_ROOT}"
 
-if [[ -n "${AMBER_PYTHON:-}" ]]; then
-    PYTHON_BIN="${AMBER_PYTHON}"
-elif [[ -x "${PROJECT_ROOT}/.venv/bin/python" ]]; then
-    PYTHON_BIN="${PROJECT_ROOT}/.venv/bin/python"
-elif [[ -x "${PROJECT_ROOT}/venv/bin/python" ]]; then
-    PYTHON_BIN="${PROJECT_ROOT}/venv/bin/python"
-else
-    PYTHON_BIN="$(command -v python3)"
-fi
+source scripts/experiment_env.sh
+parse_experiment_options "$@"
+set -- "${EXPERIMENT_ARGS[@]}"
 
 GRANULARITY_ARG="${1:-}"
 
@@ -37,13 +31,16 @@ case "${GRANULARITY_ARG}" in
         ;;
     *)
         echo \
-            "Usage: $0 [service|metric] [config] [workers]" \
+            "Usage: $0 [service|metric] [config] [workers] [--update-tex]" \
             >&2
         exit 2
         ;;
 esac
 
-export PYTHONPATH="${PROJECT_ROOT}/src${PYTHONPATH:+:${PYTHONPATH}}"
+if (( UPDATE_TEX )) && [[ "$GRANULARITY" == metric || "$CONFIG" != configs/main/rcaeval_re1_zenodo_v2.yaml || $# -gt 3 ]]; then
+    echo "--update-tex requires the thesis service-level main configuration" >&2
+    exit 2
+fi
 
 START_TIME=$(date +%s)
 
@@ -72,4 +69,8 @@ else
     "${PYTHON_BIN}" src/aggregate_results.py \
         --config "${CONFIG}" \
         --total-time "${ELAPSED_TIME}"
+fi
+
+if (( UPDATE_TEX )); then
+    "${PYTHON_BIN}" scripts/update_thesis_tables.py
 fi

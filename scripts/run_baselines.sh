@@ -5,15 +5,9 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PROJECT_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 cd "${PROJECT_ROOT}"
 
-if [[ -n "${AMBER_PYTHON:-}" ]]; then
-    PYTHON_BIN="${AMBER_PYTHON}"
-elif [[ -x "${PROJECT_ROOT}/.venv/bin/python" ]]; then
-    PYTHON_BIN="${PROJECT_ROOT}/.venv/bin/python"
-elif [[ -x "${PROJECT_ROOT}/venv/bin/python" ]]; then
-    PYTHON_BIN="${PROJECT_ROOT}/venv/bin/python"
-else
-    PYTHON_BIN="$(command -v python3)"
-fi
+source scripts/experiment_env.sh
+parse_experiment_options "$@"
+set -- "${EXPERIMENT_ARGS[@]}"
 
 SELECTOR="${1:---all}"
 WORKERS="${AMBER_WORKERS:-1}"
@@ -38,6 +32,14 @@ if [[ ! "${WORKERS}" =~ '^[1-9][0-9]*$' ]]; then
 fi
 
 case "${SELECTOR}" in
+    --thesis)
+        CONFIGS=(
+            configs/baselines/epsilon_diagnosis.yaml
+            configs/baselines/rcd.yaml
+            configs/baselines/circa.yaml
+            configs/baselines/baro.yaml
+        )
+        ;;
     --all)
         CONFIGS=(
             configs/baselines/epsilon_diagnosis.yaml
@@ -62,12 +64,15 @@ case "${SELECTOR}" in
         CONFIGS=(configs/baselines/baro.yaml)
         ;;
     *)
-        echo "Usage: $0 [--all|--epsilon-diagnosis|--rcd|--circa|--run|--baro] [workers] [--aggregate-only]" >&2
+        echo "Usage: $0 [--all|--thesis|--epsilon-diagnosis|--rcd|--circa|--run|--baro] [workers] [--aggregate-only] [--update-tex]" >&2
         exit 2
         ;;
 esac
 
-export PYTHONPATH="${PROJECT_ROOT}/src${PYTHONPATH:+:${PYTHONPATH}}"
+if (( UPDATE_TEX )) && [[ "$SELECTOR" == --run || "$SELECTOR" == --all ]]; then
+    echo "Use --thesis --update-tex for CIRCA, BARO, RCD and epsilon-Diagnosis" >&2
+    exit 2
+fi
 
 for CONFIG in "${CONFIGS[@]}"; do
     echo
@@ -98,3 +103,7 @@ for CONFIG in "${CONFIGS[@]}"; do
         --require-complete \
         --total-time "${ELAPSED_TIME}"
 done
+
+if (( UPDATE_TEX )); then
+    "${PYTHON_BIN}" scripts/update_thesis_tables.py
+fi

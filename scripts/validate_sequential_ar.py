@@ -4,6 +4,8 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
+import subprocess
+import sys
 
 import numpy as np
 import pandas as pd
@@ -80,7 +82,14 @@ def run_validation(config: dict) -> dict:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--config", default="configs/sensitivity/sequential_ar_synthetic.yaml")
-    report = run_validation(load_config(parser.parse_args().config))
+    default = Path("configs/sensitivity/sequential_ar_synthetic.yaml")
+    parser.add_argument("--config", type=Path, default=default)
+    parser.add_argument("--update-tex", action="store_true")
+    args = parser.parse_args()
+    if args.update_tex and args.config != default:
+        parser.error("--update-tex requires the thesis synthetic configuration")
+    report = run_validation(load_config(args.config))
     print(json.dumps(report["scenarios"], indent=2))
     print(f"Saved to {report['experiment']['output_dir']}")
+    if args.update_tex:
+        subprocess.run([sys.executable, Path(__file__).with_name("update_thesis_tables.py")], check=True)
