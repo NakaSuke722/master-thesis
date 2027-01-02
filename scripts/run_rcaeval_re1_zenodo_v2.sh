@@ -15,17 +15,11 @@ cd "${PROJECT_ROOT}"
 
 CONFIG="configs/main/rcaeval_re1_zenodo_v2.yaml"
 
-if [[ -n "${AMBER_PYTHON:-}" ]]; then
-    PYTHON_BIN="${AMBER_PYTHON}"
-elif [[ -x "${PROJECT_ROOT}/.venv/bin/python" ]]; then
-    PYTHON_BIN="${PROJECT_ROOT}/.venv/bin/python"
-elif [[ -x "${PROJECT_ROOT}/venv/bin/python" ]]; then
-    PYTHON_BIN="${PROJECT_ROOT}/venv/bin/python"
-else
-    PYTHON_BIN="$(command -v python3)"
+source scripts/experiment_env.sh
+if (( $# > 1 )) || [[ -n "${1:-}" && "${1:-}" != --update-tex ]]; then
+    echo "Usage: $0 [--update-tex]" >&2
+    exit 2
 fi
-
-export PYTHONPATH="${PROJECT_ROOT}/src${PYTHONPATH:+:${PYTHONPATH}}"
 
 "${PYTHON_BIN}" scripts/download_rcaeval_re1.py
 
@@ -34,6 +28,6 @@ export PYTHONPATH="${PROJECT_ROOT}/src${PYTHONPATH:+:${PYTHONPATH}}"
 
 "${PYTHON_BIN}" -m pytest -q
 
-bash scripts/run_main.sh \
+zsh scripts/run_main.sh \
     service \
-    "${CONFIG}"
+    "${CONFIG}" "$@"

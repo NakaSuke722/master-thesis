@@ -198,17 +198,26 @@ Multivariate BOCPDを含むend-to-end BAROではなく、公式RCAEval実装と�
 RobustScorerを使います。結果は
 `results/baselines/rcaeval_re1/baro_robust_scorer_known_onset/` に保存します。
 
-### 感度分析
+### 感度分析（RQ4）と修論への反映
+
+[感度分析の設定](configs/sensitivity/sequential_ar_re1.yaml)に従い、同じ375事例で次数と事前分布のハイパーパラメータを一つずつ変えます。
+主実験と共通の設定を1回だけ評価し、計21条件の順位を実行時刻ごとに保存します。
+前処理済みのRE1を用意し、リポジトリ直下で実行してください。引数は並列に処理する事例数です。
 
 ```bash
-bash scripts/run_sensitivity.sh
+zsh scripts/run_sensitivity.sh 4
 ```
 
-感度分析の設定は `configs/sensitivity/` に置きます。主な分析軸は次のとおりです。
+通常は原稿を変更しません。実験後に `--update-tex` で表2〜8、図4、本文の集計値を一括更新できます。
+[更新と照合の手順](paper/thesis/README.md#数値実験と原稿の連動)に必要な結果と再実行の範囲をまとめました。
 
-- `ar_order`: AR 次数
-- `prior`: ベイズモデルの事前分布
-- `window`: 正常・異常期間の分析窓
+```bash
+# 推論をせず、保存済みの結果から更新する
+zsh scripts/update_thesis_tables.sh
+
+# 書き込まずに原稿の集計値を照合する
+zsh scripts/update_thesis_tables.sh --check
+```
 
 ### 図の生成
 
@@ -575,13 +584,7 @@ w/o Bayes
 
 #### `run_sensitivity.sh`
 
-例えば、
-
-\[
-p\in\{1,2,3,5,10\}
-\]
-
-を自動的に回します。
+[感度分析（RQ4）](configs/sensitivity/sequential_ar_re1.yaml)で、次数 1、3、5、7、9、11、13 と事前分布の設定を比較します。
 
 ---
 

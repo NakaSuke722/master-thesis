@@ -43,3 +43,32 @@ RCAEval~\cite{Pham2025RCAEval} の RE1 を用いる．
 `junsrt` で引用順に番号が付き、本文で引用した文献だけが謝辞の後、付録の前に掲載される。
 登録済みの引用キーは [ref.bib](../shared/ref.bib) の各エントリの先頭で確認できる。
 引用が `[?]` の場合はキーの綴りと `main.blg` を確認し、上のビルドコマンドを再実行する。
+
+## 数値実験と原稿の連動
+
+[第4節](sections/04_experiment.tex)は[集計済みのTeX](generated/experiment.tex)を読み込む。PDFのビルドに実験データやPythonは不要。
+表2〜8、図4、本文で引用する集計値を変更するときは、リポジトリ直下で次を実行する。
+
+```bash
+zsh scripts/update_thesis_tables.sh          # 保存済みの結果を再集計
+zsh scripts/update_thesis_tables.sh --check  # 差分や入力の不整合があれば書き込まず異常終了
+(cd paper/thesis && latexmk -Werror)
+```
+
+### 実験と同時に更新する場合
+
+既定では実験だけを実行する。次の例はそれぞれの処理の成功後に第4節全体の数値を更新する。
+初めて結果を揃えるときは前処理と依存関係の準備を済ませ、最後の実験にだけ `--update-tex` を付ける。
+
+```bash
+PYTHONPATH=src uv run python scripts/validate_sequential_ar.py --update-tex
+zsh scripts/run_main.sh service --update-tex
+zsh scripts/run_baselines.sh --thesis 4 --update-tex
+zsh scripts/run_sensitivity.sh 4 --update-tex
+```
+
+- RQ1 はシミュレーションの32試行の軌跡と集計値を照合する。
+- RQ2・RQ3 では `--thesis` が CIRCA、BARO、RCD、ε-Diagnosis を選ぶ。既存の `--all` は RUN を含み BARO を含まない。前処理済みの RE1 の事例情報を基準に、主実験と4手法の事例IDの集合、正解サービス、障害の種類、版、窓幅、観測点数、入力列数、評価単位と手法ごとの設定を照合する。精度は順位から再計算し、候補外の事例も分母に含める。
+- RQ4 は `results/sensitivity/rcaeval_re1/sequential_ar_re1/run-*.json` に実行ごとの条件、事例情報、順位を保存する。同時更新時はその実行結果を使い、単独更新時は最新の保存分を使う。過去の実行を選ぶには `--sensitivity-run <JSONへのパス>` を付ける。全条件と事例が揃い、基準の順位が主実験と全件一致することを確認する。
+- いずれかの結果が不足した場合や条件が異なる場合は原稿を更新しない。実験の出力は残る。入力を揃えた後、単独更新で再試行できる。主実験・既存手法・シミュレーションの出力先は従来どおりなので、再計算前に必要な旧結果を退避する。
+- 設定の説明、欠測数の原データ調査、結果の解釈は執筆者が管理する。数値の更新後は本文の大小関係や結論を確認し、集計済みTeXと原稿を一緒にコミットする。
