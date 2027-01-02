@@ -29,27 +29,28 @@
 
 \begin{table}[htbp]
     \centering
+    \setlength{\belowcaptionskip}{0.4em}
     \caption{生成条件別の最終スコア$\mathrm{RCS}_{300}$の分布（各32試行）}
     \label{tab:simulation-rcs}
     \small
-    \renewcommand{\arraystretch}{1.22}
-    \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrrr@{}}
+    \setlength{\tabcolsep}{4.5pt}
+    \begin{tabular}{@{}llrrrr@{}}
         \toprule
-        条件 & 変更 & 第1四分位数 & 中央値 & 第3四分位数 & $\mathrm{RCS}_{300}>0$の試行数 \\
+        条件 & 変更 & 第1四分位数 & 中央値 & 第3四分位数 & $\mathrm{RCS}_{300}>0$（回） \\
         \midrule
         変化なし     & \NA                            & $-12.89$ & $-12.01$ & $-11.31$ &  0 \\
         自己回帰係数 & $\phi_3:0.25\to-0.25$          & 9.12 & 12.39 & 17.25 & 32 \\
         誤差分散     & $\sigma^2:1\to4$               & 43.86 & 51.46 & 57.42 & 32 \\
         平均水準     & $\mu:0\to2$                    & 12.18 & 15.07 & 17.08 & 32 \\
         \bottomrule
-    \end{tabular*}
+    \end{tabular}
 \end{table}
 
 \begin{figure}[tbp]
     \centering
     \begin{tikzpicture}
         \begin{axis}[
-            width=0.95\linewidth,height=87mm,
+            width=0.95\linewidth,height=77mm,
             xlabel={障害期間の観測点数 $t$},ylabel={$\mathrm{RCS}_t$の中央値},
             xmin=0,xmax=300,ymin=-16,ymax=57,
             xtick={0,50,...,300},ytick={-10,0,...,50},
@@ -91,25 +92,27 @@
 注入先と障害の種類の組合せごとに5回の記録があり，事例数はシステム別に各125件，障害の種類別に各75件，合計375件である．
 各手法には注入時刻$u_\ast$を与え，注入先のサービスは正解として評価にのみ使用した．
 
-欠測値は直前の観測値で補い，それ以前に観測値がない場合は0とした．
-式\eqref{eq:period-index}に従って観測列を分割し，正常期間の末尾と障害期間の先頭からそれぞれ最大600点を取り出した．
-観測点が600点に満たない期間は全点を用いた．
-応答時間には90パーセンタイル値を用い，両期間を通じて一定のメトリクスを除いた．
-表\ref{tab:re1-input}に各手法に渡したデータの規模を示す．
+分析対象の期間とメトリクスに限ると，375事例中138件に欠測があった．
+欠測値は同じ系列の直近の観測値で補い，最初の観測値より前は0とした．
+式\eqref{eq:period-index}に従って正常期間の末尾と障害期間の先頭からそれぞれ最大600点を取り出し，両期間を通じて一定の系列を除いた．
+Online Boutiqueの応答時間に50パーセンタイル値と90パーセンタイル値の両方がある場合は後者を採用した．
+Sock ShopとTrain Ticketでは応答時間の50，90，95，99パーセンタイル値を別々のメトリクスとして扱った．
+表\ref{tab:re1-input}に入力データの規模を示す．
 
 \begin{table}[htbp]
     \centering
-    \caption{RE1の各システムにおける入力データの規模．各列に125事例の最小値と最大値を示す．}
+    \setlength{\belowcaptionskip}{0.4em}
+    \caption{システム別の観測点数とメトリクス数の範囲（各125事例）}
     \label{tab:re1-input}
-    \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
+    \begin{tabular}{@{}lrrr@{}}
         \toprule
-        システム & 正常期間の点数 $T_N$ & 障害期間の点数 $T_A$ & メトリクス数 \\
+        システム & 正常期間 $T_N$ & 障害期間 $T_A$ & メトリクス数 \\
         \midrule
         Online Boutique & 360--600 & 361--600 & 34--47 \\
         Sock Shop       & 360      & 248--361 & 253--301 \\
         Train Ticket    & 360--480 & 361--481 & 666--1,018 \\
         \bottomrule
-    \end{tabular*}
+    \end{tabular}
 \end{table}
 
 \paragraph{比較手法と実験条件}
@@ -157,19 +160,20 @@ AMBERでは正常期間の観測値が数値計算上一定のメトリクスを
 
 \begin{table}[htbp]
     \centering
-    \caption{調査するサービス数と各手法の精度（375事例，単位は\%）．太字は各列の最高値を示す．}
+    \setlength{\belowcaptionskip}{0.4em}
+    \caption{調査するサービス数と各手法の精度（375事例）．太字は各列の最高値を示す．}
     \label{tab:re1-accuracy}
-    \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
+    \begin{tabular}{@{}lrrrrrr@{}}
         \toprule
         手法 & AC@1 & AC@2 & AC@3 & AC@4 & AC@5 & Avg@5 \\
         \midrule
-        AMBER & \best{62.93} & \best{77.87} & \best{83.47} & \best{87.20} & \best{90.93} & \best{80.48} \\
-        CIRCA & 50.67 & 69.87 & 78.67 & 82.67 & 87.47 & 73.87 \\
-        BARO  & 16.53 & 37.33 & 57.60 & 67.20 & 73.87 & 50.51 \\
-        RCD   & 26.13 & 33.60 & 36.53 & 37.07 & 37.33 & 34.13 \\
-        $\epsilon$-Diagnosis & 1.07 & 5.33 & 9.33 & 12.53 & 13.87 & 8.43 \\
+        AMBER & \best{0.6293} & \best{0.7787} & \best{0.8347} & \best{0.8720} & \best{0.9093} & \best{0.8048} \\
+        CIRCA & 0.5067 & 0.6987 & 0.7867 & 0.8267 & 0.8747 & 0.7387 \\
+        BARO  & 0.1653 & 0.3733 & 0.5760 & 0.6720 & 0.7387 & 0.5051 \\
+        RCD   & 0.2613 & 0.3360 & 0.3653 & 0.3707 & 0.3733 & 0.3413 \\
+        $\epsilon$-Diagnosis & 0.0107 & 0.0533 & 0.0933 & 0.1253 & 0.1387 & 0.0843 \\
         \bottomrule
-    \end{tabular*}
+    \end{tabular}
 \end{table}
 
 BAROが原因サービスを第1位に挙げた事例は62件でRCDの98件を下回ったが，上位5件では277件となり，RCDの140件を上回った．
@@ -178,9 +182,10 @@ BAROが原因サービスを第1位に挙げた事例は62件でRCDの98件を�
 
 \begin{table}[htbp]
     \centering
-    \caption{1事例あたりの処理時間の中央値（秒）．システム別は各125事例，全体は375事例から求めた．}
+    \setlength{\belowcaptionskip}{0.4em}
+    \caption{1事例あたりの処理時間の中央値（秒）}
     \label{tab:re1-runtime}
-    \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+    \begin{tabular}{@{}lrrrr@{}}
         \toprule
         手法 & Online Boutique & Sock Shop & Train Ticket & 全体 \\
         \midrule
@@ -190,7 +195,7 @@ BAROが原因サービスを第1位に挙げた事例は62件でRCDの98件を�
         RCD & 0.37 & 1.76 & 6.93 & 1.78 \\
         $\epsilon$-Diagnosis & 0.07 & 0.46 & 2.52 & 0.47 \\
         \bottomrule
-    \end{tabular*}
+    \end{tabular}
 \end{table}
 
 1事例あたりの処理時間の中央値はAMBERが0.07秒で最も短く，次いでBAROが0.10秒であった（表\ref{tab:re1-runtime}）．
@@ -201,35 +206,36 @@ BAROが原因サービスを第1位に挙げた事例は62件でRCDの98件を�
 \label{sec:experiment-groups}
 
 表\ref{tab:re1-groups}にシステム別および障害の種類別に求めた$\mathrm{Avg@5}$を示す．
-Sock ShopとTrain TicketではAMBERが最も高く，次点のCIRCAとの差はそれぞれ13.76ポイントと11.52ポイントであった．
-一方，Online BoutiqueではCIRCAがAMBERを5.44ポイント上回った．
-このシステムで最も精度が高かった手法は調査対象の件数によっても異なり，$\mathrm{AC@1}$ではAMBER（56.80\%），$\mathrm{AC@3}$ではCIRCA（86.40\%），$\mathrm{AC@5}$ではBARO（98.40\%）であった．
+Sock ShopとTrain TicketではAMBERが最も高く，次点のCIRCAとの差はそれぞれ0.1376と0.1152であった．
+一方，Online BoutiqueではCIRCAがAMBERを0.0544上回った．
+このシステムで最も精度が高かった手法は調査対象の件数によっても異なり，$\mathrm{AC@1}$ではAMBER（0.5680），$\mathrm{AC@3}$ではCIRCA（0.8640），$\mathrm{AC@5}$ではBARO（0.9840）であった．
 
 \begin{table}[htbp]
     \centering
-    \caption{システム別および障害の種類別の$\mathrm{Avg@5}$（\%）．太字は各行の最高値を示す．}
+    \setlength{\belowcaptionskip}{0.4em}
+    \caption{システム別および障害の種類別の$\mathrm{Avg@5}$．太字は各行の最高値を示す．}
     \label{tab:re1-groups}
-    \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
+    \begin{tabular}{@{}lrrrrrr@{}}
         \toprule
         システム & 事例数 & AMBER & CIRCA & BARO & RCD & $\epsilon$-Diagnosis \\
         \midrule
-        Online Boutique & 125 & 75.52 & \best{80.96} & 69.76 & 64.00 & 22.40 \\
-        Sock Shop       & 125 & \best{92.16} & 78.40 & 55.68 & 28.48 & 0.48 \\
-        Train Ticket    & 125 & \best{73.76} & 62.24 & 26.08 & 9.92 & 2.40 \\
+        Online Boutique & 125 & 0.7552 & \best{0.8096} & 0.6976 & 0.6400 & 0.2240 \\
+        Sock Shop       & 125 & \best{0.9216} & 0.7840 & 0.5568 & 0.2848 & 0.0048 \\
+        Train Ticket    & 125 & \best{0.7376} & 0.6224 & 0.2608 & 0.0992 & 0.0240 \\
         \midrule
         障害の種類 & 事例数 & AMBER & CIRCA & BARO & RCD & $\epsilon$-Diagnosis \\
         \midrule
-        CPU負荷      & 75 & 77.07 & \best{78.93} & 47.20 & 46.13 & 6.13 \\
-        メモリ負荷   & 75 & \best{99.20} & 91.47 & 51.20 & 35.73 & 3.73 \\
-        ディスク負荷 & 75 & 90.93 & \best{93.87} & 65.87 & 50.67 & 9.07 \\
-        通信遅延     & 75 & \best{73.07} & 57.60 & 48.80 & 14.13 & 15.73 \\
-        パケット損失 & 75 & \best{62.13} & 47.47 & 39.47 & 24.00 & 7.47 \\
+        CPU負荷      & 75 & 0.7707 & \best{0.7893} & 0.4720 & 0.4613 & 0.0613 \\
+        メモリ負荷   & 75 & \best{0.9920} & 0.9147 & 0.5120 & 0.3573 & 0.0373 \\
+        ディスク負荷 & 75 & 0.9093 & \best{0.9387} & 0.6587 & 0.5067 & 0.0907 \\
+        通信遅延     & 75 & \best{0.7307} & 0.5760 & 0.4880 & 0.1413 & 0.1573 \\
+        パケット損失 & 75 & \best{0.6213} & 0.4747 & 0.3947 & 0.2400 & 0.0747 \\
         \bottomrule
-    \end{tabular*}
+    \end{tabular}
 \end{table}
 
 障害の種類別では，メモリ負荷，通信遅延，パケット損失でAMBERが，CPU負荷とディスク負荷でCIRCAが最も高い$\mathrm{Avg@5}$を示した．
-ただし，AMBERが他の4手法を上回ったメモリ負荷とパケット損失を比べると，$\mathrm{Avg@5}$はそれぞれ99.20\%と62.13\%であった．
+ただし，AMBERが他の4手法を上回ったメモリ負荷とパケット損失を比べると，$\mathrm{Avg@5}$はそれぞれ0.9920と0.6213であった．
 メモリ負荷では75件中72件で原因サービスが第1位となり，残る3件でも第2位に入った．
 一方，パケット損失では第1位となったのは75件中27件で，上位5件まで調査対象を広げても15件で原因サービスが候補から外れた．
 CPU負荷では$\mathrm{Avg@5}$でCIRCAがAMBERを上回るものの，原因サービスを第1位に挙げた事例はCIRCAの34件に対してAMBERでは42件であった．
