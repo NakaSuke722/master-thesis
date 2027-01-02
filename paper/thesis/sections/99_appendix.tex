@@ -2,13 +2,61 @@
 \appendix
 \setcounter{section}{0}
 \renewcommand{\thesection}{\Alph{section}}
+\ModifyHeading{section}{label_format={付録\thesection}}
 
-\section{本文を補う資料}
+\section{正規逆ガンマ分布のハイパーパラメータの更新}
 \label{sec:appendix}
-\begin{itemize}
-    \item 数式の詳しい導出，実験の設定一覧，障害の種類ごとの詳しい結果を置く．本文は研究の問いと答えの流れを追える長さに保つ．
-    \item 採用しなかった案は，本文の議論を支えるものだけを補足する．開発履歴をすべて並べる必要はない．
-\end{itemize}
+
+第\ref{sec:method-prediction}節で用いた$\bm\eta_{j,t-1}$から$\bm\eta_{j,t}$への更新式を導く．
+モデル$M_j$の下で障害期間の第$t$点を観測したとき，式\eqref{eq:ar-conditional}とベイズの定理より次式が成り立つ．
+\begin{equation}
+    \begin{aligned}
+        &p(\bm\theta_A,\sigma_A^2\mid D_t,M_j)\\
+        &\quad\propto
+        \mathcal N(y_t^{(A)}\mid\bm y_{T_N+t}^\top\bm\theta_A,\sigma_A^2)\,
+        p(\bm\theta_A,\sigma_A^2\mid D_{t-1},M_j).
+    \end{aligned}
+    \label{eq:ar-posterior-update}
+\end{equation}
+式\eqref{eq:ar-predictive-moments}の予測分布の位置と実測値を用いて，予測誤差を$e_{j,t}\coloneqq y_t^{(A)}-\widehat y_{j,t\mid t-1}$とする．
+式\eqref{eq:ar-posterior-update}の右辺に式\eqref{eq:ar-nig}を代入し，指数部の$\bm\theta_A$に関する二次式を次のように平方完成する．
+\begin{equation}
+    \begin{aligned}
+        &(y_t^{(A)}-\bm y_{T_N+t}^\top\bm\theta_A)^2
+          +(\bm\theta_A-\bm m_{j,t-1})^\top\bm V_{j,t-1}^{-1}(\bm\theta_A-\bm m_{j,t-1})\\
+        &\quad=(\bm\theta_A-\bm m_{j,t})^\top\bm V_{j,t}^{-1}
+                 (\bm\theta_A-\bm m_{j,t})+\frac{e_{j,t}^2}{g_{j,t}}.
+    \end{aligned}
+    \label{eq:ar-square}
+\end{equation}
+両辺で$\bm\theta_A$の二次と一次の係数を比較すると，次の二式を得る．
+\begin{equation}
+    \begin{aligned}
+        \bm V_{j,t}^{-1}
+          &=\bm V_{j,t-1}^{-1}+\bm y_{T_N+t}\bm y_{T_N+t}^\top,\\
+        \bm V_{j,t}^{-1}\bm m_{j,t}
+          &=\bm V_{j,t-1}^{-1}\bm m_{j,t-1}+\bm y_{T_N+t}y_t^{(A)}.
+    \end{aligned}
+    \label{eq:ar-precision}
+\end{equation}
+式\eqref{eq:ar-precision}の第1式の右から$\bm v_{j,t}$を掛けると，式\eqref{eq:ar-predictive-moments}より
+$\bm V_{j,t}^{-1}\bm v_{j,t}=g_{j,t}\bm y_{T_N+t}$となる．
+したがって$\bm V_{j,t}\bm y_{T_N+t}=\bm v_{j,t}/g_{j,t}$である．
+また，式\eqref{eq:ar-square}の定数項と尤度に含まれる$(\sigma_A^2)^{-1/2}$を式\eqref{eq:ar-ig}に対応させると，$\beta_{j,t}$と$\alpha_{j,t}$が定まる．
+これらの関係を用いて整理すると，更新式は次のようになる．
+\begin{equation}
+    \left\{
+    \begin{aligned}
+        \bm m_{j,t}&=\bm m_{j,t-1}+\frac{\bm v_{j,t}e_{j,t}}{g_{j,t}},\\[.4em]
+        \bm V_{j,t}&=\bm V_{j,t-1}-\frac{\bm v_{j,t}\bm v_{j,t}^\top}{g_{j,t}},\\[.4em]
+        \alpha_{j,t}&=\alpha_{j,t-1}+\frac{1}{2},\\[.4em]
+        \beta_{j,t}&=\beta_{j,t-1}+\frac{e_{j,t}^2}{2g_{j,t}}.
+    \end{aligned}
+    \right.
+    \label{eq:ar-update}
+\end{equation}
+正常期間には式\eqref{eq:ar-update}の初期値を$\bm\eta_{\mathrm{prior}}$とし，$y_t^{(A)}$と$\bm y_{T_N+t}$をそれぞれ$y_r^{(N)}$と$\bm y_r$に置き換える．
+$r=P+1,\ldots,T_N$の順に更新して得られるハイパーパラメータが式\eqref{eq:ar-normal-posterior}の$\bm\eta_N$である．
 
 % \section{Draft計画（執筆・レビュー用）}
 % \label{sec:draft-plan}

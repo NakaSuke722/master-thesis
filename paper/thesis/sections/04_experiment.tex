@@ -1,28 +1,244 @@
-\section{評価実験}
+\section{数値実験}
 \label{sec:experiment}
 
-\subsection{シミュレーションによるスコアの挙動の検証}
+\subsection{時系列の生成条件と根本原因スコアの関係（RQ1）}
+\label{sec:experiment-simulation}
 
-切片付きAR(3)モデルを用いて正常期間と障害期間の時系列データを各300点生成した．
-障害の前後で生成条件を変えない場合と，自己回帰係数，誤差分散，平均水準のいずれか一つを変える場合でスコアを比較した．
-各条件で32回ずつ試行した結果，最終スコアの中央値は，生成条件を変えない場合には$-12.01$であった．
-一方，3時点前の値に掛かる係数だけを変えた場合は$12.39$，誤差分散だけを変えた場合は$51.46$，平均水準だけを変えた場合は$15.07$であった．
-この設定では，平均水準や誤差分散を保ったまま過去の値への依存の仕方を変えた場合にも，期間別のモデルを支持する結果が得られた．
+自己回帰係数，誤差分散，平均水準のいずれの変化がRCSに表れるかをシミュレーションで調べた．
+本節のすべての実験で，AMBERには切片付きAR$(3)$モデルを用いた．
+式\eqref{eq:ar-prior}の事前分布のハイパーパラメータは次のとおりである．
+\begin{equation}
+    \bm\eta_{\mathrm{prior}}
+    =\bigl((0,0,0,0)^\top,\ \operatorname{diag}(100,1,1,1),\ 2,\ 1\bigr).
+    \label{eq:experiment-ar-prior}
+\end{equation}
 
-\subsection{根本原因の順位付け}
+一つのメトリクスの時系列を式\eqref{eq:ar-model}のAR$(3)$モデルに従って生成した．
+生成条件を固定したときの定常平均を$\mu$とし，切片を$c=\mu(1-\phi_1-\phi_2-\phi_3)$と定めた．
+正常期間の自己回帰係数，誤差分散，定常平均は次のように設定した．
+\begin{equation}
+    (\phi_1,\phi_2,\phi_3)=(0.45,-0.15,0.25),\qquad \sigma^2=1,\qquad \mu=0.
+    \label{eq:simulation-parameters}
+\end{equation}
+初期値の3点をすべて0として500点を生成し，最初の200点を除いた300点を正常期間とした．
+正常期間の末尾3点を引き継ぎ，表\ref{tab:simulation-rcs}の4条件で障害期間の300点を生成した．
+正常期間と同じ条件を保つ場合を対照とし，他の3条件ではそれぞれ表に示すパラメータだけを変えた．
+平均水準を変える条件では切片を0から0.9に変更した．このとき，障害期間の第1点の無条件期待値は0.9であり，表中の$\mu=2$は変更後の係数と切片の下での定常平均を表す．
+条件間で乱数の違いが結果に影響しないよう，同一試行内では正常期間の観測列を共通とし，障害期間の誤差も同じ標準正規乱数列に各条件の標準偏差$\sigma$を掛けて生成した．
+各条件で32回試行し，式\eqref{eq:metric-standardization}により両期間を標準化した後，式\eqref{eq:rcs-update}に従ってRCSを求めた．
 
-ベンチマークRCAEval~\cite{Pham2025RCAEval}のRE1に収録された3システム各125件，計375件の障害事例を用いた．
-全手法に障害の注入時刻を与え，注入先のサービスを正解とした．
-根本原因の順位付けを調査可能なサービス数に応じて評価するため，正解が上位$k$件に入った事例の割合を$\mathrm{AC@}k$とする．
-$\mathrm{AC@1}$から$\mathrm{AC@5}$までの算術平均を$\mathrm{Avg@5}$とする．
+\begin{table}[htbp]
+    \centering
+    \setlength{\belowcaptionskip}{0.4em}
+    \caption{生成条件別の最終スコア$\mathrm{RCS}_{300}$の分布（各32試行）}
+    \label{tab:simulation-rcs}
+    \small
+    \setlength{\tabcolsep}{4.5pt}
+    \begin{tabular}{@{}llrrrr@{}}
+        \toprule
+        条件 & 変更 & 第1四分位数 & 中央値 & 第3四分位数 & $\mathrm{RCS}_{300}>0$（回） \\
+        \midrule
+        変化なし     & \NA                            & $-12.89$ & $-12.01$ & $-11.31$ &  0 \\
+        自己回帰係数 & $\phi_3:0.25\to-0.25$          & 9.12 & 12.39 & 17.25 & 32 \\
+        誤差分散     & $\sigma^2:1\to4$               & 43.86 & 51.46 & 57.42 & 32 \\
+        平均水準     & $\mu:0\to2$                    & 12.18 & 15.07 & 17.08 & 32 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
 
-比較対象は，CIRCA~\cite{Li2022CIRCA}，BAROのRobustScorer~\cite{Pham2024BARO}，RCD~\cite{Ikram2022RCD}，$\epsilon$-Diagnosis~\cite{Shan2019EpsilonDiagnosis}の4手法である．
-BAROについては障害開始時刻の推定を省いた．比較実験のRobustScorerは，正常期間の中央値からの偏差を符号付きのまま四分位範囲で割り，障害期間での最大値を用いた．
-CIRCAについては，Sock ShopとTrain Ticketの2システムで，グラフの推定に使うメトリクス数を最大60に制限した．
+\begin{figure}[tbp]
+    \centering
+    \begin{tikzpicture}
+        \begin{axis}[
+            width=0.95\linewidth,height=77mm,
+            xlabel={障害期間の観測点数 $t$},ylabel={$\mathrm{RCS}_t$の中央値},
+            xmin=0,xmax=300,ymin=-16,ymax=57,
+            xtick={0,50,...,300},ytick={-10,0,...,50},
+            axis lines=left,axis line style={-},tick align=outside,
+            tick label style={font=\small},label style={font=\small},
+            ymajorgrids,major grid style={black!12},
+            legend style={at={(0.025,0.96)},anchor=north west,draw=none,
+                          font=\small,cells={anchor=west},row sep=1pt},
+            no marks,
+        ]
+            \draw[black!45] (axis cs:0,0) -- (axis cs:300,0);
+            \addplot[black!75,densely dotted,line width=0.95pt] table[x=t,y=no_change] {figures/rcs_medians.dat};
+            \addlegendentry{変化なし}
+            \addplot[blue!75!black,line width=0.95pt] table[x=t,y=lag_change] {figures/rcs_medians.dat};
+            \addlegendentry{自己回帰係数}
+            \addplot[red!72!black,line width=0.95pt,dashdotted] table[x=t,y=variance_change] {figures/rcs_medians.dat};
+            \addlegendentry{誤差分散}
+            \addplot[teal!75!black,line width=0.95pt,dashed] table[x=t,y=level_change] {figures/rcs_medians.dat};
+            \addlegendentry{平均水準}
+        \end{axis}
+    \end{tikzpicture}
+    \caption{生成条件別の根本原因スコアの推移．各時点で32試行の中央値を示す．}
+    \label{fig:simulation-rcs}
+\end{figure}
 
-障害期間の最終時点で，切片付きAR(3)を用いたAMBERは375件中236件（62.93\%）で正解を第1位に，341件（90.93\%）で上位5件に挙げた．
-本研究の実装と評価条件の下で，全体の$\mathrm{Avg@5}$はAMBERが80.48\%，比較手法の中で最も高かったCIRCAが73.87\%であった．
+図\ref{fig:simulation-rcs}にRCSの中央値の推移を示す．生成条件を変えない場合，中央値は第1点から第300点まで負のまま推移し，最終時点では全試行で$M_0$が支持された．
+3時点前の値に掛かる係数$\phi_3$の符号だけを反転させると，中央値は第50点の$-2.26$から第100点の$1.58$に上昇し，第300点では$12.39$となった．
+定常平均と誤差分散を保っても，期間ごとにパラメータを切り替える$M_1$が支持された．
+一方，自己回帰係数を固定して誤差分散だけを変えた場合も，平均水準だけを変えた場合も，全試行で最終スコアが正となった．その中央値はそれぞれ$51.46$と$15.07$であった．
+したがって，RCSの符号だけから自己回帰係数の変化の有無を判断することはできない．
 
-$\mathrm{Avg@5}$で比較すると，AMBERはSock ShopとTrain TicketでCIRCAを上回ったが，Online BoutiqueではAMBERの75.52\%に対してCIRCAは80.96\%であった．
-障害の種類別に見ると，通信遅延，パケット損失，メモリ負荷ではAMBERが，CPU負荷とディスク負荷ではCIRCAが最も高い値を示した．
-なお，手法間ではメトリクスの評価方法とサービスへの集約方法の両方が異なるため，精度差のすべてを自己回帰モデルやベイズ因子の効果に帰すことはできない．
+\subsection{根本原因の順位付けの評価方法}
+\label{sec:experiment-protocol}
+
+\paragraph{評価データ}
+マイクロサービスにおける障害の根本原因分析のベンチマークRCAEval~\cite{Pham2025RCAEval}から，メトリクスの時系列を収録したデータセットRE1（v2）~\cite{Pham2024RCAEvalData}を用いた．
+対象はOnline Boutique，Sock Shop，Train Ticketの3システムである．
+各システムで障害の注入先となるサービスは五つあり，注入する障害はCPU負荷，メモリ負荷，ディスク負荷，通信遅延，パケット損失の5種類である．
+注入先と障害の種類の組合せごとに5回の記録があり，事例数はシステム別に各125件，障害の種類別に各75件，合計375件である．
+各手法には注入時刻$u_\ast$を与え，注入先のサービスは正解として評価にのみ使用した．
+
+分析対象の期間とメトリクスに限ると，375事例中138件に欠測があった．
+欠測値は同じ系列の直近の観測値で補い，最初の観測値より前は0とした．
+式\eqref{eq:period-index}に従って正常期間の末尾と障害期間の先頭からそれぞれ最大600点を取り出し，両期間を通じて一定の系列を除いた．
+Online Boutiqueの応答時間に50パーセンタイル値と90パーセンタイル値の両方がある場合は後者を採用した．
+Sock ShopとTrain Ticketでは応答時間の50，90，95，99パーセンタイル値を別々のメトリクスとして扱った．
+表\ref{tab:re1-input}に入力データの規模を示す．
+
+\begin{table}[htbp]
+    \centering
+    \setlength{\belowcaptionskip}{0.4em}
+    \caption{システム別の観測点数とメトリクス数の範囲（各125事例）}
+    \label{tab:re1-input}
+    \begin{tabular}{@{}lrrr@{}}
+        \toprule
+        システム & 正常期間 $T_N$ & 障害期間 $T_A$ & メトリクス数 \\
+        \midrule
+        Online Boutique & 360--600 & 361--600 & 34--47 \\
+        Sock Shop       & 360      & 248--361 & 253--301 \\
+        Train Ticket    & 360--480 & 361--481 & 666--1,018 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\paragraph{比較手法と実験条件}
+AMBERでは正常期間の観測値が数値計算上一定のメトリクスを除き，式\eqref{eq:metric-standardization}により標準化した．
+障害期間の最終時点で式\eqref{eq:service-score}に従い，サービスごとにRCSの上位3件までを平均した．
+比較対象は以下の4手法とした．各手法が出力したメトリクスを上位から順にたどり，サービスが初めて現れた順に根本原因の順位を定めた．
+\begin{description}
+    \item[CIRCA~\cite{Li2022CIRCA}]
+    両期間の観測列からPCアルゴリズムでメトリクス間の因果グラフを推定した．
+    Sock ShopとTrain Ticketでは計算量を抑えるため，各サービスから1系列ずつ順に選んで合計60系列を上限とし，条件付き独立性の検定に用いる条件集合の要素数を最大1とした．
+    グラフの推定に用いなかった系列も親変数のない系列として評価した．
+    障害期間の第$\min\{301,T_A\}$点を終点とする10点で回帰残差を評価した．
+    \item[BARO~\cite{Pham2024BARO}]
+    障害の発生時刻が既知であるため，RobustScorerのみを用いた．
+    正常期間の中央値からの偏差を同期間の四分位範囲で基準化し，符号を保ったまま障害期間の最大値を求めた．
+    \item[RCD~\cite{Ikram2022RCD}]
+    各メトリクスの観測値を5段階に離散化し，メトリクスを無作為に並べて5件ずつの組に分けた．各組で正常期間と障害期間を区別する変数に隣接するメトリクスを探索し，候補を段階的に絞り込んだ．
+    \item[$\epsilon$-Diagnosis~\cite{Shan2019EpsilonDiagnosis}]
+    正常期間の末尾と障害期間の先頭からそれぞれ$\min\{T_N,T_A\}$点を取り出した．
+    有意水準を0.01とし，200回のブートストラップで得た閾値を系列の順に割り当てた．201番目以降の系列にはこれらの閾値の中央値を用いた．
+\end{description}
+
+\paragraph{評価指標}
+評価対象の事例数を$n$とし，事例$b$（$b=1,\ldots,n$）での原因サービスの順位を$r_b$とする．
+出力された候補に原因サービスが含まれないときは$r_b=\infty$とし，その事例も分母に含めた．
+条件が成り立つときに1，それ以外で0をとる指示関数を$\ind\{\cdot\}$と書く．
+上位$k$件に原因サービスが含まれる事例の割合を$\mathrm{AC@}k$，$\mathrm{AC@1}$から$\mathrm{AC@5}$までの算術平均を$\mathrm{Avg@5}$と定める．
+\begin{equation}
+    \mathrm{AC@}k\coloneqq\frac{1}{n}\sum_{b=1}^{n}\ind\{r_b\leq k\}
+    \quad(k=1,\ldots,5),\qquad
+    \mathrm{Avg@5}\coloneqq\frac{1}{5}\sum_{k=1}^{5}\mathrm{AC@}k.
+    \label{eq:experiment-accuracy}
+\end{equation}
+\paragraph{処理時間}
+前処理済みの時系列の読み込みから根本原因の順位付けを経て評価指標の算出を終えるまでの経過時間を，事例ごとに0.01秒単位で記録した．
+手法間の比較には，少数の事例で処理が長引いた場合の影響を受けにくい中央値を用いた．
+
+\subsection{根本原因の順位付けの精度と処理時間（RQ2）}
+\label{sec:experiment-comparison}
+
+表\ref{tab:re1-accuracy}に示すように，$k=1,\ldots,5$のいずれでもAMBERの$\mathrm{AC@}k$が最も高かった．
+原因サービスを第1位に挙げた事例はAMBERで236件，CIRCAで190件であった．
+両手法が正解したのは144件，AMBERのみが正解したのは92件，CIRCAのみが正解したのは46件であった．
+調査対象を上位5件まで広げると，AMBERでは新たに105件で原因サービスが候補に入り，正解は341件となった．CIRCAでは328件となり，両手法の差は46件から13件に縮まった．
+
+\begin{table}[htbp]
+    \centering
+    \setlength{\belowcaptionskip}{0.4em}
+    \caption{調査するサービス数と各手法の精度（375事例）．太字は各列の最高値を示す．}
+    \label{tab:re1-accuracy}
+    \begin{tabular}{@{}lrrrrrr@{}}
+        \toprule
+        手法 & AC@1 & AC@2 & AC@3 & AC@4 & AC@5 & Avg@5 \\
+        \midrule
+        AMBER & \best{0.6293} & \best{0.7787} & \best{0.8347} & \best{0.8720} & \best{0.9093} & \best{0.8048} \\
+        CIRCA & 0.5067 & 0.6987 & 0.7867 & 0.8267 & 0.8747 & 0.7387 \\
+        BARO  & 0.1653 & 0.3733 & 0.5760 & 0.6720 & 0.7387 & 0.5051 \\
+        RCD   & 0.2613 & 0.3360 & 0.3653 & 0.3707 & 0.3733 & 0.3413 \\
+        $\epsilon$-Diagnosis & 0.0107 & 0.0533 & 0.0933 & 0.1253 & 0.1387 & 0.0843 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+BAROが原因サービスを第1位に挙げた事例は62件でRCDの98件を下回ったが，上位5件では277件となり，RCDの140件を上回った．
+今回の実装でRCDと$\epsilon$-Diagnosisが返すメトリクスは最大5件であり，所属するサービスが重複すると候補は5サービスに満たない．
+候補が5サービス未満の事例はRCDで347件，$\epsilon$-Diagnosisで276件あり，いずれも候補を補わずに評価した．
+
+\begin{table}[htbp]
+    \centering
+    \setlength{\belowcaptionskip}{0.4em}
+    \caption{1事例あたりの処理時間の中央値（秒）}
+    \label{tab:re1-runtime}
+    \begin{tabular}{@{}lrrrr@{}}
+        \toprule
+        手法 & Online Boutique & Sock Shop & Train Ticket & 全体 \\
+        \midrule
+        AMBER & 0.02 & 0.07 & 0.22 & 0.07 \\
+        CIRCA & 1.43 & 9.02 & 44.92 & 9.02 \\
+        BARO & 0.02 & 0.10 & 0.28 & 0.10 \\
+        RCD & 0.37 & 1.76 & 6.93 & 1.78 \\
+        $\epsilon$-Diagnosis & 0.07 & 0.46 & 2.52 & 0.47 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+1事例あたりの処理時間の中央値はAMBERが0.07秒で最も短く，次いでBAROが0.10秒であった（表\ref{tab:re1-runtime}）．
+メトリクス数が最も多いTrain TicketではAMBERが0.22秒，BAROが0.28秒，CIRCAが44.92秒であった．
+ただし，計測時間にはデータの読み込みが含まれ，実行時の計算機の負荷も統一していないため，アルゴリズム単独の計算時間については参考値にとどまる．
+
+\subsection{対象システムと障害の種類による精度の違い（RQ3）}
+\label{sec:experiment-groups}
+
+表\ref{tab:re1-groups}にシステム別および障害の種類別に求めた$\mathrm{Avg@5}$を示す．
+Sock ShopとTrain TicketではAMBERが最も高く，次点のCIRCAとの差はそれぞれ0.1376と0.1152であった．
+一方，Online BoutiqueではCIRCAがAMBERを0.0544上回った．
+このシステムで最も精度が高かった手法は調査対象の件数によっても異なり，$\mathrm{AC@1}$ではAMBER（0.5680），$\mathrm{AC@3}$ではCIRCA（0.8640），$\mathrm{AC@5}$ではBARO（0.9840）であった．
+
+\begin{table}[htbp]
+    \centering
+    \setlength{\belowcaptionskip}{0.4em}
+    \caption{システム別および障害の種類別の$\mathrm{Avg@5}$．太字は各行の最高値を示す．}
+    \label{tab:re1-groups}
+    \begin{tabular}{@{}lrrrrrr@{}}
+        \toprule
+        システム & 事例数 & AMBER & CIRCA & BARO & RCD & $\epsilon$-Diagnosis \\
+        \midrule
+        Online Boutique & 125 & 0.7552 & \best{0.8096} & 0.6976 & 0.6400 & 0.2240 \\
+        Sock Shop       & 125 & \best{0.9216} & 0.7840 & 0.5568 & 0.2848 & 0.0048 \\
+        Train Ticket    & 125 & \best{0.7376} & 0.6224 & 0.2608 & 0.0992 & 0.0240 \\
+        \midrule
+        障害の種類 & 事例数 & AMBER & CIRCA & BARO & RCD & $\epsilon$-Diagnosis \\
+        \midrule
+        CPU負荷      & 75 & 0.7707 & \best{0.7893} & 0.4720 & 0.4613 & 0.0613 \\
+        メモリ負荷   & 75 & \best{0.9920} & 0.9147 & 0.5120 & 0.3573 & 0.0373 \\
+        ディスク負荷 & 75 & 0.9093 & \best{0.9387} & 0.6587 & 0.5067 & 0.0907 \\
+        通信遅延     & 75 & \best{0.7307} & 0.5760 & 0.4880 & 0.1413 & 0.1573 \\
+        パケット損失 & 75 & \best{0.6213} & 0.4747 & 0.3947 & 0.2400 & 0.0747 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+障害の種類別では，メモリ負荷，通信遅延，パケット損失でAMBERが，CPU負荷とディスク負荷でCIRCAが最も高い$\mathrm{Avg@5}$を示した．
+ただし，AMBERが他の4手法を上回ったメモリ負荷とパケット損失を比べると，$\mathrm{Avg@5}$はそれぞれ0.9920と0.6213であった．
+メモリ負荷では75件中72件で原因サービスが第1位となり，残る3件でも第2位に入った．
+一方，パケット損失では第1位となったのは75件中27件で，上位5件まで調査対象を広げても15件で原因サービスが候補から外れた．
+CPU負荷では$\mathrm{Avg@5}$でCIRCAがAMBERを上回るものの，原因サービスを第1位に挙げた事例はCIRCAの34件に対してAMBERでは42件であった．
+
+以上の結果から，どの手法が最も多くの事例で原因サービスを候補に含められるかは，対象システムや障害の種類に加え，調査できるサービス数によっても変わる．
+なお，手法間ではメトリクスの評価方法とサービス単位の集約方法の両方が異なるため，これらの精度差から自己回帰モデルだけの寄与を切り分けることはできない．

@@ -19,13 +19,13 @@
 本研究では評価可能なメトリクスのみを入力とし，それらが属するサービスを根本原因の順位付けの対象とする．
 $S$個のサービスと$M$個のメトリクスにそれぞれ番号を付け，その集合を$\mathcal{S}=\{1,\ldots,S\}$，$\mathcal{M}=\{1,\ldots,M\}$と表す．
 各メトリクス$i$は一つのサービス$s(i)\in\mathcal S$に属する．
-サービス$s$に属するメトリクスの集合を$\mathcal{M}_s$とすると，
+サービス$s$に属するメトリクスの集合を$\mathcal{M}_s$とすると，次式が成り立つ．
 \begin{equation}
     \mathcal{M}_s=\{i\in\mathcal{M}\mid s(i)=s\},\qquad
-    M=\sum_{s=1}^{S}|\mathcal{M}_s|
+    M=\sum_{s=1}^{S}|\mathcal{M}_s|.
     \label{eq:service-metrics}
 \end{equation}
-が成り立つ．図\ref{fig:service-metrics}の例では，注文サービスと在庫サービスに属するメトリクスの集合はそれぞれ$\mathcal{M}_1=\{1,2,3\}$，$\mathcal{M}_2=\{4,5\}$である．
+図\ref{fig:service-metrics}の例では，注文サービスと在庫サービスに属するメトリクスの集合はそれぞれ$\mathcal{M}_1=\{1,2,3\}$，$\mathcal{M}_2=\{4,5\}$である．
 
 \begin{figure}[htbp]
     \centering
@@ -75,46 +75,45 @@ $S$個のサービスと$M$個のメトリクスにそれぞれ番号を付け�
 
 一つの障害事例について，観測時刻を$u_1<\cdots<u_T$とし，時刻$u_r$におけるメトリクス$i$の観測値を$x_{i,r}$と書く．
 各時刻に同じ$M$個のメトリクスを観測すると，システム全体の監視記録は$T$点からなる多変量時系列となる~\cite{Pham2024BARO}．
-メトリクス$i$の観測列を列ベクトル$\bm{x}_i$で表し，各列を並べた行列を
+メトリクス$i$の観測列を列ベクトル$\bm{x}_i$で表し，これらを列に持つ観測行列を$X$とする．
 \begin{equation}
     \bm{x}_i=(x_{i,1},\ldots,x_{i,T})^\top,\qquad
-    X=[\,\bm{x}_1\ \cdots\ \bm{x}_M\,]\in\mathbb{R}^{T\times M}
+    X=[\,\bm{x}_1\ \cdots\ \bm{x}_M\,]\in\mathbb{R}^{T\times M}.
     \label{eq:metric-matrix}
 \end{equation}
-とする．$X$の第$r$行には時刻$u_r$の観測値が並び，第$i$列にはメトリクス$i$の時系列が入る．
+$X$の第$r$行には時刻$u_r$の観測値が並び，第$i$列にはメトリクス$i$の時系列が入る．
 図\ref{fig:service-metrics}の例では$X$は6行5列の行列となり，第1列と第4列がそれぞれ注文サービスと在庫サービスの応答時間に対応する．
 
 本研究では障害の発生時刻$u_\ast$を既知とし，$u_1<u_\ast\leq u_T$を仮定する．
 時刻$u_\ast$以降で最初に観測した点の番号を$t_F=\min\{r\mid u_r\geq u_\ast\}$と定める．
 障害発生前の$T_N=t_F-1$点を正常期間（$N$），第$t_F$点以降の$T_A=T-t_F+1$点を障害期間（$A$）とする．
 発生時刻と観測時刻が一致する場合，その時点の観測値は障害期間に含める．
-各期間の先頭から添字を付け直し，正常期間には$\tau$，障害期間には$t$を用いると，
+各期間の先頭から添字を付け直し，正常期間には$\tau$，障害期間には$t$を用いる．
 \begin{equation}
     \begin{aligned}
         x_{i,\tau}^{(N)} &= x_{i,\tau}   &&(\tau=1,\ldots,T_N),\\
-        x_{i,t}^{(A)}    &= x_{i,T_N+t} &&(t=1,\ldots,T_A)
+        x_{i,t}^{(A)}    &= x_{i,T_N+t} &&(t=1,\ldots,T_A).
     \end{aligned}
     \label{eq:period-index}
 \end{equation}
-となる．正常期間の最後の観測値$x_{i,T_N}^{(N)}$に続くのが障害期間の最初の観測値$x_{i,1}^{(A)}$である．
+正常期間の最後の観測値$x_{i,T_N}^{(N)}$に続くのが障害期間の最初の観測値$x_{i,1}^{(A)}$である．
 
 応答時間とCPU使用率では単位が異なり，同じ応答時間でも通常のばらつきはサービスによって異なる．
-正常期間におけるメトリクス$i$の平均$\mu_i$と分散$\sigma_i^2$を
+正常期間におけるメトリクス$i$の平均$\mu_i$と分散$\sigma_i^2$を次式で定める．
 \begin{equation}
     \mu_i=\frac{1}{T_N}\sum_{\tau=1}^{T_N}x_{i,\tau}^{(N)},\qquad
     \sigma_i^2=\frac{1}{T_N}\sum_{\tau=1}^{T_N}
-        \bigl(x_{i,\tau}^{(N)}-\mu_i\bigr)^2
+        \bigl(x_{i,\tau}^{(N)}-\mu_i\bigr)^2.
     \label{eq:normal-moments}
 \end{equation}
-と定め，$\sigma_i>0$を仮定する．
+ここで$\sigma_i>0$を仮定する．
 期間ごとに標準化すると，障害の前後で生じた平均や分散の違いが失われる．
-そこで正常期間だけから求めた$\mu_i$と$\sigma_i$を両期間に共通して用い，標準化後の観測値を
+そこで正常期間だけから求めた$\mu_i$と$\sigma_i$を用いて，両期間の観測値を次のように標準化する．
 \begin{equation}
     y_{i,\tau}^{(N)}=\frac{x_{i,\tau}^{(N)}-\mu_i}{\sigma_i},\qquad
-    y_{i,t}^{(A)}=\frac{x_{i,t}^{(A)}-\mu_i}{\sigma_i}
+    y_{i,t}^{(A)}=\frac{x_{i,t}^{(A)}-\mu_i}{\sigma_i}.
     \label{eq:metric-standardization}
 \end{equation}
-とする．
 表\ref{tab:response-time-series}は図\ref{fig:service-metrics}の注文サービスの応答時間（$i=1$）を標準化した例である．
 正常期間の3点の平均は120\,ms，分散は$14\,\mathrm{ms}^2$である．
 全体の第4点が障害期間の第1点に当たり，$x_{1,1}^{(A)}=x_{1,4}=131$を標準化すると$y_{1,1}^{(A)}=(131-120)/\sqrt{14}\simeq 2.94$となる．
@@ -145,7 +144,7 @@ $1\leq t\leq T_A$に対し，標準化後の観測列を次のように定める
         D_N \coloneqq \left(y_1^{(N)},\ldots,y_{T_N}^{(N)}\right),\qquad
         D_{A,t} \coloneqq \left(y_1^{(A)},\ldots,y_t^{(A)}\right),\\
         D_t \coloneqq (D_N,D_{A,t})
-            = \left(y_1^{(N)},\ldots,y_{T_N}^{(N)},y_1^{(A)},\ldots,y_t^{(A)}\right) .
+            = \left(y_1^{(N)},\ldots,y_{T_N}^{(N)},y_1^{(A)},\ldots,y_t^{(A)}\right).
     \end{gathered}
     \label{eq:observation-history}
 \end{equation}
@@ -164,8 +163,7 @@ RCSが高いほど，そのメトリクスの振る舞いが障害の前後で�
 RCSはそのサービスが障害の起点である確率を表すものではない．
 
 メトリクスごとにRCSを求めると，図\ref{fig:service-metrics}の例では注文サービスに三つ，在庫サービスに二つのスコアが対応する．
-根本原因の候補となるサービスを順位付けするため，AMBERは障害期間の最終時点で同じサービスに属するメトリクスのRCSを一つのスコアにまとめる．
+根本原因の候補となるサービスを順位付けするため，障害期間の最終時点で同じサービスに属するメトリクスのRCSを一つのスコアにまとめる．
 この操作をサービス単位の集約と呼ぶ．
 集約後のスコアが高い順にサービスを並べた列$\bm{\pi}=(\pi_1,\ldots,\pi_S)$を出力する．
 上位$k$件（$1\leq k\leq S$）に原因サービスが含まれるかどうかで根本原因の順位付けを評価する．
-RCSの計算方法と集約方法は次節で述べる．
