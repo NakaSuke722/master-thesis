@@ -1,11 +1,12 @@
 \section{数値実験}
 \label{sec:experiment}
+\input{generated/experiment}
 
 \subsection{時系列の生成条件と根本原因スコアの関係（RQ1）}
 \label{sec:experiment-simulation}
 
 自己回帰係数，誤差分散，平均水準のいずれの変化がRCSに表れるかをシミュレーションで調べた．
-本節のすべての実験で，AMBERには切片付きAR$(3)$モデルを用いた．
+第\ref{sec:experiment-sensitivity}節の感度分析を除き，AMBERには切片付きAR$(3)$モデルを用いた．
 式\eqref{eq:ar-prior}の事前分布のハイパーパラメータは次のとおりである．
 \begin{equation}
     \bm\eta_{\mathrm{prior}}
@@ -38,10 +39,7 @@
         \toprule
         条件 & 変更 & 第1四分位数 & 中央値 & 第3四分位数 & $\mathrm{RCS}_{300}>0$（回） \\
         \midrule
-        変化なし     & \NA                            & $-12.89$ & $-12.01$ & $-11.31$ &  0 \\
-        自己回帰係数 & $\phi_3:0.25\to-0.25$          & 9.12 & 12.39 & 17.25 & 32 \\
-        誤差分散     & $\sigma^2:1\to4$               & 43.86 & 51.46 & 57.42 & 32 \\
-        平均水準     & $\mu:0\to2$                    & 12.18 & 15.07 & 17.08 & 32 \\
+        \ExpSimulationRows
         \bottomrule
     \end{tabular}
 \end{table}
@@ -50,25 +48,26 @@
     \centering
     \begin{tikzpicture}
         \begin{axis}[
-            width=0.95\linewidth,height=77mm,
+            width=0.76\linewidth,height=67mm,
             xlabel={障害期間の観測点数 $t$},ylabel={$\mathrm{RCS}_t$の中央値},
             xmin=0,xmax=300,ymin=-16,ymax=57,
             xtick={0,50,...,300},ytick={-10,0,...,50},
             axis lines=left,axis line style={-},tick align=outside,
             tick label style={font=\small},label style={font=\small},
             ymajorgrids,major grid style={black!12},
-            legend style={at={(0.025,0.96)},anchor=north west,draw=none,
-                          font=\small,cells={anchor=west},row sep=1pt},
+            legend columns=4,
+            legend style={at={(0.5,1.03)},anchor=south,draw=none,
+                          font=\small,/tikz/every even column/.append style={column sep=5pt}},
             no marks,
         ]
             \draw[black!45] (axis cs:0,0) -- (axis cs:300,0);
-            \addplot[black!75,densely dotted,line width=0.95pt] table[x=t,y=no_change] {figures/rcs_medians.dat};
+            \addplot[black!75,densely dotted,line width=0.95pt] table[x=t,y=no_change] {\ExpRcsData};
             \addlegendentry{変化なし}
-            \addplot[blue!75!black,line width=0.95pt] table[x=t,y=lag_change] {figures/rcs_medians.dat};
+            \addplot[blue!75!black,line width=0.95pt] table[x=t,y=lag_change] {\ExpRcsData};
             \addlegendentry{自己回帰係数}
-            \addplot[red!72!black,line width=0.95pt,dashdotted] table[x=t,y=variance_change] {figures/rcs_medians.dat};
+            \addplot[red!72!black,line width=0.95pt,dashdotted] table[x=t,y=variance_change] {\ExpRcsData};
             \addlegendentry{誤差分散}
-            \addplot[teal!75!black,line width=0.95pt,dashed] table[x=t,y=level_change] {figures/rcs_medians.dat};
+            \addplot[teal!75!black,line width=0.95pt,dashed] table[x=t,y=level_change] {\ExpRcsData};
             \addlegendentry{平均水準}
         \end{axis}
     \end{tikzpicture}
@@ -77,9 +76,9 @@
 \end{figure}
 
 図\ref{fig:simulation-rcs}にRCSの中央値の推移を示す．生成条件を変えない場合，中央値は第1点から第300点まで負のまま推移し，最終時点では全試行で$M_0$が支持された．
-3時点前の値に掛かる係数$\phi_3$の符号だけを反転させると，中央値は第50点の$-2.26$から第100点の$1.58$に上昇し，第300点では$12.39$となった．
+3時点前の値に掛かる係数$\phi_3$の符号だけを反転させると，中央値は第50点の$\ExpLagEarly{}$から第100点の$\ExpLagMiddle{}$に上昇し，第300点では$\ExpLagEnd{}$となった．
 定常平均と誤差分散を保っても，期間ごとにパラメータを切り替える$M_1$が支持された．
-一方，自己回帰係数を固定して誤差分散だけを変えた場合も，平均水準だけを変えた場合も，全試行で最終スコアが正となった．その中央値はそれぞれ$51.46$と$15.07$であった．
+一方，自己回帰係数を固定して誤差分散だけを変えた場合も，平均水準だけを変えた場合も，全試行で最終スコアが正となった．その中央値はそれぞれ$\ExpVarianceEnd{}$と$\ExpLevelEnd{}$であった．
 したがって，RCSの符号だけから自己回帰係数の変化の有無を判断することはできない．
 
 \subsection{根本原因の順位付けの評価方法}
@@ -108,9 +107,7 @@ Sock ShopとTrain Ticketでは応答時間の50，90，95，99パーセンタイ
         \toprule
         システム & 正常期間 $T_N$ & 障害期間 $T_A$ & メトリクス数 \\
         \midrule
-        Online Boutique & 360--600 & 361--600 & 34--47 \\
-        Sock Shop       & 360      & 248--361 & 253--301 \\
-        Train Ticket    & 360--480 & 361--481 & 666--1,018 \\
+        \ExpInputRows
         \bottomrule
     \end{tabular}
 \end{table}
@@ -154,9 +151,9 @@ AMBERでは正常期間の観測値が数値計算上一定のメトリクスを
 \label{sec:experiment-comparison}
 
 表\ref{tab:re1-accuracy}に示すように，$k=1,\ldots,5$のいずれでもAMBERの$\mathrm{AC@}k$が最も高かった．
-原因サービスを第1位に挙げた事例はAMBERで236件，CIRCAで190件であった．
-両手法が正解したのは144件，AMBERのみが正解したのは92件，CIRCAのみが正解したのは46件であった．
-調査対象を上位5件まで広げると，AMBERでは新たに105件で原因サービスが候補に入り，正解は341件となった．CIRCAでは328件となり，両手法の差は46件から13件に縮まった．
+原因サービスを第1位に挙げた事例はAMBERで\ExpAmberFirst{}件，CIRCAで\ExpCircaFirst{}件であった．
+両手法が正解したのは\ExpBothFirst{}件，AMBERのみが正解したのは\ExpAmberOnly{}件，CIRCAのみが正解したのは\ExpCircaOnly{}件であった．
+調査対象を上位5件まで広げると，AMBERでは新たに\ExpExtraFive{}件で原因サービスが候補に入り，正解は\ExpAmberFive{}件となった．CIRCAでは\ExpCircaFive{}件となり，両手法の差は\ExpFirstGap{}件から\ExpFifthGap{}件に縮まった．
 
 \begin{table}[htbp]
     \centering
@@ -167,18 +164,14 @@ AMBERでは正常期間の観測値が数値計算上一定のメトリクスを
         \toprule
         手法 & AC@1 & AC@2 & AC@3 & AC@4 & AC@5 & Avg@5 \\
         \midrule
-        AMBER & \best{0.6293} & \best{0.7787} & \best{0.8347} & \best{0.8720} & \best{0.9093} & \best{0.8048} \\
-        CIRCA & 0.5067 & 0.6987 & 0.7867 & 0.8267 & 0.8747 & 0.7387 \\
-        BARO  & 0.1653 & 0.3733 & 0.5760 & 0.6720 & 0.7387 & 0.5051 \\
-        RCD   & 0.2613 & 0.3360 & 0.3653 & 0.3707 & 0.3733 & 0.3413 \\
-        $\epsilon$-Diagnosis & 0.0107 & 0.0533 & 0.0933 & 0.1253 & 0.1387 & 0.0843 \\
+        \ExpAccuracyRows
         \bottomrule
     \end{tabular}
 \end{table}
 
-BAROが原因サービスを第1位に挙げた事例は62件でRCDの98件を下回ったが，上位5件では277件となり，RCDの140件を上回った．
+BAROが原因サービスを第1位に挙げた事例は\ExpBaroFirst{}件でRCDの\ExpRcdFirst{}件を下回ったが，上位5件では\ExpBaroFive{}件となり，RCDの\ExpRcdFive{}件を上回った．
 今回の実装でRCDと$\epsilon$-Diagnosisが返すメトリクスは最大5件であり，所属するサービスが重複すると候補は5サービスに満たない．
-候補が5サービス未満の事例はRCDで347件，$\epsilon$-Diagnosisで276件あり，いずれも候補を補わずに評価した．
+候補が5サービス未満の事例はRCDで\ExpRcdShort{}件，$\epsilon$-Diagnosisで\ExpEpsilonShort{}件あり，いずれも候補を補わずに評価した．
 
 \begin{table}[htbp]
     \centering
@@ -189,26 +182,22 @@ BAROが原因サービスを第1位に挙げた事例は62件でRCDの98件を�
         \toprule
         手法 & Online Boutique & Sock Shop & Train Ticket & 全体 \\
         \midrule
-        AMBER & 0.02 & 0.07 & 0.22 & 0.07 \\
-        CIRCA & 1.43 & 9.02 & 44.92 & 9.02 \\
-        BARO & 0.02 & 0.10 & 0.28 & 0.10 \\
-        RCD & 0.37 & 1.76 & 6.93 & 1.78 \\
-        $\epsilon$-Diagnosis & 0.07 & 0.46 & 2.52 & 0.47 \\
+        \ExpRuntimeRows
         \bottomrule
     \end{tabular}
 \end{table}
 
-1事例あたりの処理時間の中央値はAMBERが0.07秒で最も短く，次いでBAROが0.10秒であった（表\ref{tab:re1-runtime}）．
-メトリクス数が最も多いTrain TicketではAMBERが0.22秒，BAROが0.28秒，CIRCAが44.92秒であった．
+1事例あたりの処理時間の中央値はAMBERが\ExpAmberTime{}秒，BAROが\ExpBaroTime{}秒であった（表\ref{tab:re1-runtime}）．
+メトリクス数が最も多いTrain TicketではAMBERが\ExpAmberTrain{}秒，BAROが\ExpBaroTrain{}秒，CIRCAが\ExpCircaTrain{}秒であった．
 ただし，計測時間にはデータの読み込みが含まれ，実行時の計算機の負荷も統一していないため，アルゴリズム単独の計算時間については参考値にとどまる．
 
 \subsection{対象システムと障害の種類による精度の違い（RQ3）}
 \label{sec:experiment-groups}
 
 表\ref{tab:re1-groups}にシステム別および障害の種類別に求めた$\mathrm{Avg@5}$を示す．
-Sock ShopとTrain TicketではAMBERが最も高く，次点のCIRCAとの差はそれぞれ0.1376と0.1152であった．
-一方，Online BoutiqueではCIRCAがAMBERを0.0544上回った．
-このシステムで最も精度が高かった手法は調査対象の件数によっても異なり，$\mathrm{AC@1}$ではAMBER（0.5680），$\mathrm{AC@3}$ではCIRCA（0.8640），$\mathrm{AC@5}$ではBARO（0.9840）であった．
+Sock ShopとTrain TicketではAMBERが最も高く，次点のCIRCAとの差はそれぞれ\ExpSockGap{}と\ExpTrainGap{}であった．
+一方，Online BoutiqueではCIRCAがAMBERを\ExpBoutiqueGap{}上回った．
+このシステムで最も精度が高かった手法は調査対象の件数によっても異なり，$\mathrm{AC@1}$ではAMBER（\ExpBoutiqueOne{}），$\mathrm{AC@3}$ではCIRCA（\ExpBoutiqueThree{}），$\mathrm{AC@5}$ではBARO（\ExpBoutiqueFive{}）であった．
 
 \begin{table}[htbp]
     \centering
@@ -219,26 +208,77 @@ Sock ShopとTrain TicketではAMBERが最も高く，次点のCIRCAとの差は�
         \toprule
         システム & 事例数 & AMBER & CIRCA & BARO & RCD & $\epsilon$-Diagnosis \\
         \midrule
-        Online Boutique & 125 & 0.7552 & \best{0.8096} & 0.6976 & 0.6400 & 0.2240 \\
-        Sock Shop       & 125 & \best{0.9216} & 0.7840 & 0.5568 & 0.2848 & 0.0048 \\
-        Train Ticket    & 125 & \best{0.7376} & 0.6224 & 0.2608 & 0.0992 & 0.0240 \\
+        \ExpSystemRows
         \midrule
         障害の種類 & 事例数 & AMBER & CIRCA & BARO & RCD & $\epsilon$-Diagnosis \\
         \midrule
-        CPU負荷      & 75 & 0.7707 & \best{0.7893} & 0.4720 & 0.4613 & 0.0613 \\
-        メモリ負荷   & 75 & \best{0.9920} & 0.9147 & 0.5120 & 0.3573 & 0.0373 \\
-        ディスク負荷 & 75 & 0.9093 & \best{0.9387} & 0.6587 & 0.5067 & 0.0907 \\
-        通信遅延     & 75 & \best{0.7307} & 0.5760 & 0.4880 & 0.1413 & 0.1573 \\
-        パケット損失 & 75 & \best{0.6213} & 0.4747 & 0.3947 & 0.2400 & 0.0747 \\
+        \ExpFaultRows
         \bottomrule
     \end{tabular}
 \end{table}
 
 障害の種類別では，メモリ負荷，通信遅延，パケット損失でAMBERが，CPU負荷とディスク負荷でCIRCAが最も高い$\mathrm{Avg@5}$を示した．
-ただし，AMBERが他の4手法を上回ったメモリ負荷とパケット損失を比べると，$\mathrm{Avg@5}$はそれぞれ0.9920と0.6213であった．
-メモリ負荷では75件中72件で原因サービスが第1位となり，残る3件でも第2位に入った．
-一方，パケット損失では第1位となったのは75件中27件で，上位5件まで調査対象を広げても15件で原因サービスが候補から外れた．
-CPU負荷では$\mathrm{Avg@5}$でCIRCAがAMBERを上回るものの，原因サービスを第1位に挙げた事例はCIRCAの34件に対してAMBERでは42件であった．
+ただし，AMBERが他の4手法を上回ったメモリ負荷とパケット損失を比べると，$\mathrm{Avg@5}$はそれぞれ\ExpMemoryAvg{}と\ExpLossAvg{}であった．
+メモリ負荷では75件中\ExpMemoryFirst{}件で原因サービスが第1位となり，残る\ExpMemorySecond{}件でも第2位に入った．
+一方，パケット損失では第1位となったのは75件中\ExpLossFirst{}件で，上位5件まで調査対象を広げても\ExpLossMiss{}件で原因サービスが候補から外れた．
+CPU負荷では$\mathrm{Avg@5}$でCIRCAがAMBERを上回るものの，原因サービスを第1位に挙げた事例はCIRCAの\ExpCpuCirca{}件に対してAMBERでは\ExpCpuAmber{}件であった．
 
 以上の結果から，どの手法が最も多くの事例で原因サービスを候補に含められるかは，対象システムや障害の種類に加え，調査できるサービス数によっても変わる．
 なお，手法間ではメトリクスの評価方法とサービス単位の集約方法の両方が異なるため，これらの精度差から自己回帰モデルだけの寄与を切り分けることはできない．
+
+\subsection{自己回帰モデルの次数と事前分布に対する感度（RQ4）}
+\label{sec:experiment-sensitivity}
+
+AMBERの設定によって根本原因の順位付けの精度がどの程度変わるかを，同じ375事例を用いて調べた．
+切片と自己回帰係数の事前分散をそれぞれ調整する正の定数を$\lambda_c$と$\lambda_\phi$とし，式\eqref{eq:ar-prior}のハイパーパラメータを次のように定めた．
+\begin{equation}
+    \bm m=\bm 0_{P+1},\qquad
+    \bm V=\operatorname{diag}\bigl(\lambda_c^{-1},
+    \underbrace{\lambda_\phi^{-1},\ldots,\lambda_\phi^{-1}}_{P\text{個}}\bigr).
+    \label{eq:experiment-prior-scale}
+\end{equation}
+$\sigma^2$を固定すると，$\lambda_c$や$\lambda_\phi$が大きいほど対応する係数の事前分布は0の近くに集中する．
+式\eqref{eq:experiment-ar-prior}に対応する主実験の設定$(P,\lambda_c,\lambda_\phi,\alpha,\beta)=(3,0.01,1,2,1)$を基準とし，一度に一つの値だけを変えた．
+
+\begin{table}[htbp]
+    \centering
+    \setlength{\belowcaptionskip}{0.4em}
+    \caption{次数別の精度．太字は各列の最高値を示す．}
+    \label{tab:re1-order}
+    \small
+    \setlength{\tabcolsep}{4pt}
+    \begin{tabular}{@{}rrrrrrrr@{}}
+        \toprule
+        & \multicolumn{4}{c}{全375事例} & \multicolumn{3}{c}{システム別のAvg@5（各125事例）} \\
+        \cmidrule(lr){2-5}\cmidrule(l){6-8}
+        $P$ & AC@1 & AC@3 & AC@5 & Avg@5 & Online Boutique & Sock Shop & Train Ticket \\
+        \midrule
+        \ExpOrderRows
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+表\ref{tab:re1-order}に示す7通りの次数のうち，全体の$\mathrm{Avg@5}$は$P=13$で最も高く，$P=3$の\ExpBaseAvg{}から\ExpHighAvg{}に上昇した．
+ただし，この上昇はOnline Boutiqueでの精度の向上による．Sock ShopとTrain Ticketではそれぞれ$P=3$と$P=1$で$\mathrm{Avg@5}$が最も高く，いずれも$P=13$では$P=3$を下回った．
+$P=3$から$P=13$に変えると，375事例のうち\ExpOrderChange{}件で第1位のサービスが入れ替わった．このうち\ExpOrderGain{}件で原因サービスが新たに第1位となり，\ExpOrderLoss{}件では第1位から外れた．
+
+\begin{table}[htbp]
+    \centering
+    \setlength{\belowcaptionskip}{0.4em}
+    \caption{事前分布の設定と根本原因の順位付けの精度（$P=3$，375事例）}
+    \label{tab:re1-prior}
+    \small
+    \begin{tabular}{@{}lrrrrr@{}}
+        \toprule
+        変更項目 & 設定値 & AC@1 & AC@3 & AC@5 & Avg@5 \\
+        \midrule
+        \ExpPriorRows
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+表\ref{tab:re1-prior}に事前分布の設定ごとの精度を示す．切片に関する$\lambda_c$を変えても，表中のいずれの指標も変わらなかった．一方，精度の変動幅が最も大きかったのは誤差分散の事前分布の尺度$\beta$であり，$\mathrm{Avg@5}$は$\beta=0.1$で\ExpBetaLow{}，$\beta=10$で\ExpBetaHigh{}となった．
+ただし，$\beta=10$では主実験に比べて$\mathrm{AC@1}$が上昇する一方で$\mathrm{AC@5}$が低下した．
+
+今回調べた範囲では，精度の高い次数は対象システムによって異なり，誤差分散の事前分布を変えたときに精度が向上するかどうかは調査するサービス数にも依存した．
+これらの比較には同じ375事例を繰り返し用いたため，ここで得た最高値から，その設定を未知の事例に適用したときの精度を見積もることはできない．
